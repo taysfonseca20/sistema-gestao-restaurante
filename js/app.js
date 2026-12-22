@@ -1,6 +1,7 @@
 import { carregar, salvar, STATUS, novoId, estaBloqueado } from './store.js';
 import { reaisParaCentavos, formatarBRL, margemPct } from './money.js';
 import { sessaoAtual, cadastrar, entrar, recuperarSenha, definirNovaSenha, sair, lerRetornoEmail, configurado } from './auth.js';
+import { TEMAS, temaDoUsuario, salvarTemaDoUsuario, aplicarTema, aplicarCorInstitucional, corAceitavel, corValida, contraste } from './theme.js';
 
 let sessao = null;
 let tokenRecuperacao = null;
@@ -174,6 +175,7 @@ function telaDiagnostico() {
 function telaMais() {
   return `
     <h1>Mais</h1>
+    ${telaAparencia()}
     <div class="cartao"><a href="#/cadastro">Cadastro da empresa</a></div>
     <div class="cartao"><a href="#/diagnostico">Diagnóstico</a></div>
     <div class="cartao"><p class="pequeno">Conta: ${esc(sessao?.email || '')}</p><button type="button" class="botao secundario" data-acao="sair">Sair</button></div>
@@ -227,7 +229,32 @@ function telaAuth(rota) {
     <p class="acoes"><a href="#/cadastrar">Criar conta</a> · <a href="#/recuperar">Esqueci a senha</a></p>`;
 }
 
+function aplicarAparencia() {
+  aplicarTema(temaDoUsuario(sessao?.user_id));
+  const cor = carregar().identidade?.corInstitucional;
+  aplicarCorInstitucional(cor && corValida(cor) ? cor : '');
+}
+
+function telaAparencia() {
+  const d = carregar();
+  const temaAtual = temaDoUsuario(sessao?.user_id);
+  const cor = d.identidade?.corInstitucional || '';
+  return `
+    <h2>Aparência</h2>
+    <form data-form="aparencia" class="cartao">
+      <label for="a-tema">Tema (vale só para você, neste aparelho)</label>
+      <select id="a-tema" name="tema">
+        ${TEMAS.map((t) => `<option value="${esc(t.id)}" ${t.id === temaAtual ? 'selected' : ''}>${esc(t.nome)} — ${esc(t.descricao)}</option>`).join('')}
+      </select>
+      <label for="a-cor">Cor institucional (opcional, ex.: #1d4f91)</label>
+      <input id="a-cor" name="cor" value="${esc(cor)}" placeholder="#RRGGBB" autocomplete="off">
+      <p class="pequeno">A cor precisa ter contraste suficiente com texto branco. Se não tiver, o app recusa.</p>
+      <div style="margin-top:14px"><button class="botao" type="submit">Salvar aparência</button></div>
+    </form>`;
+}
+
 function render() {
+  aplicarAparencia();
   const hash = location.hash.replace(/^#/, '') || '/inicio';
   const barra = document.querySelector('.barra');
   if (!sessao) {
@@ -254,6 +281,20 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const fd = new FormData(f);
   const d = carregar();
+
+  if (tipo === 'aparencia') {
+    const cor = String(fd.get('cor') || '').trim();
+    if (cor && !corValida(cor)) return aviso('Cor inválida. Use o formato #1d4f91.');
+    if (cor && !corAceitavel(cor)) return aviso(`Esta cor tem contraste de ${contraste(cor, '#ffffff').toFixed(1)}:1 com texto branco. Escolha uma mais escura.`);
+    salvarTemaDoUsuario(sessao?.user_id, String(fd.get('tema') || ''));
+    d.identidade = { ...(d.identidade || {}), corInstitucional: cor || null };
+    if (gravar(d)) {
+      aplicarAparencia();
+      aviso('Aparência salva.');
+      render();
+    }
+    return;
+  }
 
   if (tipo === 'empresa') {
     for (const [k] of CAMPOS_EMPRESA) {

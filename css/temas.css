@@ -1,0 +1,41 @@
+/* Tokens de tema. Todo componente usa apenas estes tokens, nunca cores fixas.
+   Base (Minimalista) em :root. Demais temas por atributo no elemento <html>. */
+:root {
+  --fundo: #fafafa;
+  --superficie: #ffffff;
+  --texto: #1a1a1a;
+  --texto-suave: #555555;
+  --marca: #333333;
+  --marca-texto: #ffffff;
+  --borda: #dcdcdc;
+  --alerta-texto: #7a4a00;
+  --alerta-fundo: #fdf0d9;
+  --ok-texto: #1d6b3a;
+  --ok-fundo: #dcf1e3;
+  --foco: #1a1a1a;
+}
+html[data-tema="rose"] {
+  --fundo: #fdf6f7; --superficie: #ffffff; --texto: #3b2a2f; --texto-suave: #6b5459;
+  --marca: #9d3c5c; --marca-texto: #ffffff; --borda: #e8d5da;
+  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #9d3c5c;
+}
+html[data-tema="botanico"] {
+  --fundo: #f4f7f2; --superficie: #ffffff; --texto: #1d2b1f; --texto-suave: #4f5f50;
+  --marca: #2f6b3d; --marca-texto: #ffffff; --borda: #d3dfd0;
+  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #2f6b3d;
+}
+html[data-tema="lavanda"] {
+  --fundo: #f7f5fc; --superficie: #ffffff; --texto: #2a2438; --texto-suave: #5d5573;
+  --marca: #6a4fa3; --marca-texto: #ffffff; --borda: #ddd6ea;
+  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #6a4fa3;
+}
+html[data-tema="executivo"] {
+  --fundo: #f3f6fa; --superficie: #ffffff; --texto: #1b2a3a; --texto-suave: #4a5a6b;
+  --marca: #1d4f91; --marca-texto: #ffffff; --borda: #d5dee9;
+  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #1d4f91;
+}
+html[data-tema="dark"] {
+  --fundo: #121416; --superficie: #1c2024; --texto: #eef1f4; --texto-suave: #b5bec8;
+  --marca: #6aa9ff; --marca-texto: #0b1a2e; --borda: #30363d;
+  --alerta-texto: #ffd27a; --alerta-fundo: #3a2c10; --ok-texto: #8be0a8; --ok-fundo: #15331f; --foco: #6aa9ff;
+}

@@ -6,6 +6,6 @@
   "description": "PWA de gestão financeira para restaurantes (fase 1, Módulo 01 em construção). Uso privado.",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test tests/money.test.mjs tests/auth.test.mjs tests/store.test.mjs"
+    "test": "node --test tests/money.test.mjs tests/auth.test.mjs tests/store.test.mjs tests/temas.test.mjs"
   }
 }
