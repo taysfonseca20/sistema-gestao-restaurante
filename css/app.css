@@ -35,3 +35,5 @@ input, select { width: 100%; font: inherit; padding: 12px; border: 1px solid #b9
 a { color: var(--verde); }
 .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .pequeno { font-size: .85rem; color: var(--cinza); }
+
+.barra[hidden] { display: none; }
