@@ -11,12 +11,12 @@ globalThis.localStorage = {
 const store = await import('../js/store.js');
 const CHAVE = 'gestao-restaurante:v1';
 
-test('primeiro uso grava os dados iniciais editáveis', () => {
+test('estabelecimento novo começa vazio, sem dados de cliente no código', () => {
   const d = store.carregar();
-  assert.equal(d.pontos.length, 3);
-  assert.equal(d.produtos[0].precoCentavos, 2000);
-  assert.equal(d.produtos[0].status, 'pendente');
-  assert.ok(memoria.has(CHAVE));
+  assert.equal(d.pontos.length, 0);
+  assert.equal(d.produtos.length, 0);
+  assert.equal(d.beneficios.length, 0);
+  assert.equal(memoria.has(CHAVE), false);
 });
 
 test('dados corrompidos bloqueiam gravações e não são sobrescritos', () => {

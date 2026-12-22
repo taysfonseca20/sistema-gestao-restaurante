@@ -20,35 +20,6 @@ export function novoId() {
   return (crypto.randomUUID && crypto.randomUUID()) || Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-// Dados iniciais de referência, informados pela administradora. São editáveis e não são constantes do sistema.
-function semente() {
-  const campo = (valor, status = 'pendente') => ({ valor, status });
-  return {
-    versao: 1,
-    empresa: {
-      nomeFantasia: campo('Mundo dos Sabores'),
-      segmento: campo('Restaurante, marmitas, encomendas e buffet'),
-      regime: campo('Simples Nacional'),
-      aberturaCnpj: campo('Outubro de 2018'),
-      funcionamento: campo('Segunda a sexta-feira'),
-      capacidade: campo('Aproximadamente 300 marmitas por dia'),
-    },
-    pontos: [
-      { id: novoId(), nome: 'Secretaria', status: 'pendente' },
-      { id: novoId(), nome: 'DNITT', status: 'pendente' },
-      { id: novoId(), nome: 'Loja', status: 'pendente' },
-    ],
-    produtos: [
-      { id: novoId(), nome: 'Marmita H06', precoCentavos: 2000, custoCentavos: null, status: 'pendente' },
-    ],
-    operadoras: [],
-    beneficios: [
-      { id: novoId(), nome: 'ValeCard', status: 'pendente' },
-      { id: novoId(), nome: 'Vale Shopping', status: 'pendente' },
-    ],
-  };
-}
-
 function vazio() {
   return { versao: 1, empresa: {}, pontos: [], produtos: [], operadoras: [], beneficios: [] };
 }
@@ -61,9 +32,8 @@ export function carregar() {
     return vazio();
   }
   if (raw === null) {
-    const dados = semente();
-    salvar(dados);
-    return dados;
+    // Estabelecimento novo: começa vazio. Nenhum dado de cliente fica no código.
+    return vazio();
   }
   try {
     return JSON.parse(raw);
