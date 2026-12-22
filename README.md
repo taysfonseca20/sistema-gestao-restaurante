@@ -9,8 +9,15 @@ Base: projeto educacional `Sistema-financeiro-restaurante` (ver `legacy/`, manti
 - Cálculos em centavos inteiros (`js/money.js`), com testes automatizados.
 - Diagnóstico simples: pendências e margem bruta por produto, com a limitação indicada na própria tela.
 
+## Autenticação (em validação)
+- Cadastro, verificação de e-mail, login, recuperação e nova senha, sair. Implementados em `js/auth.js` com a API de Auth do Supabase, sem biblioteca externa.
+- Antes de usar, preencha `js/config.js` com a URL do projeto e a chave **publicável**. Nunca coloque a chave secreta.
+- No painel do Supabase, em Authentication: configure a Site URL e as Redirect URLs com o endereço onde o app será publicado.
+- Ainda não validado contra um projeto real. O ambiente de desenvolvimento não alcançou o domínio do Supabase.
+- Ainda não implementado: troca de senha com confirmação de identidade, MFA, listagem e encerramento remoto de sessões, perfis e permissões, isolamento por empresa no banco (RLS).
+
 ## Ainda não implementado
-- Login e recuperação de acesso. Os dados ficam só neste navegador/aparelho.
+- Os dados do cadastro continuam só neste navegador/aparelho, mesmo com login. Sincronização entre aparelhos depende do banco com RLS.
 - Sincronização entre aparelhos e backup automático.
 - Edição de nome e preço de itens já cadastrados.
 - Captura e leitura de documentos (câmera, galeria, OCR).

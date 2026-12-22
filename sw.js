@@ -1,7 +1,7 @@
 // Cache apenas do shell estático. Dados financeiros ficam no localStorage, nunca em cache.
-const CACHE = 'gestao-restaurante-v1';
+const CACHE = 'gestao-restaurante-v2';
 const ARQUIVOS = [
-  './', './index.html', './css/app.css', './js/app.js', './js/store.js', './js/money.js',
+  './', './index.html', './css/app.css', './js/app.js', './js/store.js', './js/money.js', './js/auth.js', './js/config.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
 ];
 

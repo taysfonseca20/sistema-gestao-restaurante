@@ -1,5 +1,10 @@
 import { carregar, salvar, STATUS, novoId, estaBloqueado } from './store.js';
 import { reaisParaCentavos, formatarBRL, margemPct } from './money.js';
+import { sessaoAtual, cadastrar, entrar, recuperarSenha, definirNovaSenha, sair, lerRetornoEmail, configurado } from './auth.js';
+
+let sessao = null;
+let tokenRecuperacao = null;
+let avisoRetorno = '';
 
 const CAMPOS_EMPRESA = [
   ['razaoSocial', 'Razão social'], ['nomeFantasia', 'Nome fantasia'], ['cnpj', 'CNPJ'],
@@ -171,6 +176,7 @@ function telaMais() {
     <h1>Mais</h1>
     <div class="cartao"><a href="#/cadastro">Cadastro da empresa</a></div>
     <div class="cartao"><a href="#/diagnostico">Diagnóstico</a></div>
+    <div class="cartao"><p class="pequeno">Conta: ${esc(sessao?.email || '')}</p><button type="button" class="botao secundario" data-acao="sair">Sair</button></div>
     <div class="cartao">
       <h2 style="margin-top:0">Sobre esta versão</h2>
       <ul>
@@ -181,8 +187,59 @@ function telaMais() {
     </div>`;
 }
 
+
+function telaAuth(rota) {
+  if (!configurado()) {
+    return `<h1>Entrar</h1><div class="cartao"><p><strong>Configuração pendente.</strong> O projeto de autenticação ainda não foi conectado a este aplicativo.</p></div>`;
+  }
+  const aviso = avisoRetorno ? `<div class="cartao"><p>${esc(avisoRetorno)}</p></div>` : '';
+  const senhaRegra = '<p class="pequeno">Mínimo de 8 caracteres, com letras e números.</p>';
+  if (rota === '/cadastrar') return `
+    <h1>Criar conta</h1>${aviso}
+    <form data-form="auth-cadastrar" class="cartao">
+      <label for="c-email">E-mail</label><input id="c-email" name="email" type="email" autocomplete="email" required>
+      <label for="c-senha">Senha</label><input id="c-senha" name="senha" type="password" autocomplete="new-password" required>
+      ${senhaRegra}
+      <div style="margin-top:14px"><button class="botao" type="submit">Criar conta</button></div>
+    </form>
+    <p><a href="#/entrar">Já tenho conta</a></p>`;
+  if (rota === '/recuperar') return `
+    <h1>Recuperar senha</h1>${aviso}
+    <form data-form="auth-recuperar" class="cartao">
+      <label for="r-email">E-mail cadastrado</label><input id="r-email" name="email" type="email" autocomplete="email" required>
+      <div style="margin-top:14px"><button class="botao" type="submit">Enviar instruções</button></div>
+    </form>
+    <p><a href="#/entrar">Voltar</a></p>`;
+  if (rota === '/nova-senha') return `
+    <h1>Nova senha</h1>${aviso}
+    <form data-form="auth-nova-senha" class="cartao">
+      <label for="n-senha">Nova senha</label><input id="n-senha" name="senha" type="password" autocomplete="new-password" required>
+      ${senhaRegra}
+      <div style="margin-top:14px"><button class="botao" type="submit">Salvar nova senha</button></div>
+    </form>`;
+  return `
+    <h1>Entrar</h1>${aviso}
+    <form data-form="auth-entrar" class="cartao">
+      <label for="l-email">E-mail</label><input id="l-email" name="email" type="email" autocomplete="username" required>
+      <label for="l-senha">Senha</label><input id="l-senha" name="senha" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="botao" type="submit">Entrar</button></div>
+    </form>
+    <p class="acoes"><a href="#/cadastrar">Criar conta</a> · <a href="#/recuperar">Esqueci a senha</a></p>`;
+}
+
 function render() {
   const hash = location.hash.replace(/^#/, '') || '/inicio';
+  const barra = document.querySelector('.barra');
+  if (!sessao) {
+    const rotasAuth = ['/entrar', '/cadastrar', '/recuperar', '/nova-senha'];
+    const rota = rotasAuth.includes(hash) ? hash : '/entrar';
+    barra.hidden = true;
+    document.getElementById('titulo').textContent = 'Gestão Restaurante';
+    app.innerHTML = telaAuth(rota);
+    window.scrollTo(0, 0);
+    return;
+  }
+  barra.hidden = false;
   const rota = ROTAS[hash] || ROTAS['/inicio'];
   document.getElementById('titulo').textContent = rota.titulo;
   document.querySelectorAll('.barra a').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === rota.aba));
@@ -193,7 +250,7 @@ function render() {
 document.addEventListener('submit', (e) => {
   const f = e.target;
   const tipo = f.dataset.form;
-  if (!tipo) return;
+  if (!tipo || tipo.startsWith('auth-')) return;
   e.preventDefault();
   const fd = new FormData(f);
   const d = carregar();
@@ -244,8 +301,69 @@ document.addEventListener('click', (e) => {
   if (gravar(d)) render();
 });
 
+document.addEventListener('submit', async (e) => {
+  const f = e.target;
+  const tipo = f.dataset.form || '';
+  if (!tipo.startsWith('auth-')) return;
+  e.preventDefault();
+  const fd = new FormData(f);
+  const botao = f.querySelector('button[type="submit"]');
+  if (botao) botao.disabled = true;
+  try {
+    if (tipo === 'auth-cadastrar') {
+      const r = await cadastrar(String(fd.get('email')).trim(), String(fd.get('senha')));
+      aviso(r.mensagem);
+      if (r.ok) location.hash = '#/entrar';
+    } else if (tipo === 'auth-entrar') {
+      const r = await entrar(String(fd.get('email')).trim(), String(fd.get('senha')));
+      if (!r.ok) return aviso(r.mensagem);
+      sessao = r.sessao;
+      avisoRetorno = '';
+      location.hash = '#/inicio';
+      render();
+    } else if (tipo === 'auth-recuperar') {
+      aviso(await recuperarSenha(String(fd.get('email')).trim()));
+    } else if (tipo === 'auth-nova-senha') {
+      const r = await definirNovaSenha(tokenRecuperacao, String(fd.get('senha')));
+      if (!r.ok) return aviso(r.mensagem);
+      tokenRecuperacao = null;
+      avisoRetorno = 'Senha alterada. Entre com a nova senha.';
+      location.hash = '#/entrar';
+      render();
+    }
+  } finally {
+    if (botao) botao.disabled = false;
+  }
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-acao="sair"]');
+  if (!b) return;
+  await sair();
+  sessao = null;
+  location.hash = '#/entrar';
+  render();
+});
+
 window.addEventListener('hashchange', render);
-render();
+
+async function iniciar() {
+  const retorno = lerRetornoEmail();
+  if (retorno) {
+    if (retorno.tipo === 'recovery' && retorno.accessToken) {
+      tokenRecuperacao = retorno.accessToken;
+      avisoRetorno = 'Defina sua nova senha.';
+      location.hash = '#/nova-senha';
+    } else if (retorno.erro) {
+      avisoRetorno = 'O link não é válido ou expirou. Solicite um novo.';
+    } else {
+      avisoRetorno = 'E-mail verificado. Agora entre com sua senha.';
+    }
+  }
+  sessao = await sessaoAtual();
+  render();
+}
+iniciar();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
