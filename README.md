@@ -26,7 +26,9 @@ Base: projeto educacional `Sistema-financeiro-restaurante` (ver `legacy/`, manti
 ## Como executar
 ```
 npm start          # abre em http://localhost:8080
-npm test           # testes de cálculo
+npm test           # 15 testes: cálculos, autenticação (com servidor simulado) e armazenamento
+
+Os testes de autenticação não falam com o Supabase real. O teste de verdade do cadastro e do login ainda precisa ser feito no navegador, com um e-mail real.
 ```
 Para instalar no celular, a versão precisa estar em HTTPS (por exemplo, em hospedagem gratuita). Em `localhost` o navegador aceita o service worker.
 
