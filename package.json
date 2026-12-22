@@ -1,0 +1,11 @@
+{
+  "name": "sistema-gestao-restaurante",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA de gestão financeira para restaurantes (fase 1, Módulo 01 em construção). Uso privado.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/money.test.mjs"
+  }
+}
