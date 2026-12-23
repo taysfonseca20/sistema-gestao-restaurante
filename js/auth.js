@@ -135,3 +135,21 @@ export function lerRetornoEmail() {
   history.replaceState(null, '', location.pathname + location.search + (retorno.tipo === 'recovery' ? '#/nova-senha' : '#/entrar'));
   return retorno;
 }
+
+// Empresas do usuário logado. Usa as funções criadas na migração 0001 (criar_empresa, minhas_empresas).
+// Retorna { ok, id?, erro? }. Nunca envia dados de outra empresa: o banco filtra pelo usuário logado.
+export async function criarEmpresa(nome) {
+  const limpo = String(nome ?? '').trim();
+  if (limpo.length < 2 || limpo.length > 120) return { ok: false, erro: 'nome-invalido' };
+  const s = await sessaoAtual();
+  if (!s) return { ok: false, erro: 'sem-sessao' };
+  const r = await chamar('/rest/v1/rpc/criar_empresa', { corpo: { p_nome: limpo }, token: s.access_token });
+  return r.ok ? { ok: true, id: r.dados } : { ok: false, erro: 'falhou', status: r.status };
+}
+
+export async function listarEmpresas() {
+  const s = await sessaoAtual();
+  if (!s) return { ok: false, erro: 'sem-sessao', lista: [] };
+  const r = await chamar('/rest/v1/empresas?select=id,nome,criada_em&order=criada_em.asc', { metodo: 'GET', token: s.access_token });
+  return r.ok ? { ok: true, lista: r.dados ?? [] } : { ok: false, erro: 'falhou', lista: [] };
+}

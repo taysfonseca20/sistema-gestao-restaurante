@@ -91,3 +91,17 @@ test('sair limpa a sessão local mesmo sem conexão', async () => {
   await auth.sair();
   assert.equal(memoria.has('gestao-restaurante:sessao'), false);
 });
+
+test('criarEmpresa recusa nome curto sem chamar o servidor', async () => {
+  respostaSimulada = { status: 200, corpo: {} };
+  const r = await auth.criarEmpresa(' a ');
+  assert.equal(r.ok, false);
+  assert.equal(r.erro, 'nome-invalido');
+});
+
+test('listarEmpresas sem sessão não consulta nada', async () => {
+  localStorage.removeItem('gestao-restaurante:sessao');
+  const r = await auth.listarEmpresas();
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.lista, []);
+});
