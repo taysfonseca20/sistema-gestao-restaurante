@@ -1,5 +1,5 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { sessaoAtual } from './auth.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261225-3';
+import { sessaoAtual } from './auth.js?v=20261225-3';
 export const colecoes = ['pontos','produtos','operadoras','beneficios','equipamentos','fornecedores','contas','condicoes','setores','preparacao'];
 export const vazio = () => ({versao:2,empresa:{},...Object.fromEntries(colecoes.map(k=>[k,[]]))});
 export function normalizar(d) {

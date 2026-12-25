@@ -1,8 +1,8 @@
-import * as A from './auth.js';
-import {vazio,carregarCadastro,salvarCadastro} from './cloud.js';
-import {lerArquivo,lerLogo,reconciliar,aplicarImportacao} from './importar.js';
-import {TEMAS,TEMA_PADRAO,aplicarTema,aplicarCorInstitucional,corAceitavel} from './theme.js';
-import {progressoCadastro,produtoCalculavel} from './progresso.js';
+import * as A from './auth.js?v=20261225-3';
+import {vazio,carregarCadastro,salvarCadastro} from './cloud.js?v=20261225-3';
+import {lerArquivo,lerLogo,reconciliar,aplicarImportacao} from './importar.js?v=20261225-3';
+import {TEMAS,TEMA_PADRAO,aplicarTema,aplicarCorInstitucional,corAceitavel} from './theme.js?v=20261225-3';
+import {progressoCadastro,produtoCalculavel} from './progresso.js?v=20261225-3';
 const $=id=>document.getElementById(id), app=$('app');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const logoOK=x=>typeof x==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x);

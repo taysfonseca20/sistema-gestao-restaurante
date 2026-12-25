@@ -2,7 +2,7 @@
 // Somente a chave PÚBLICA (publishable) fica no frontend. Nunca colocar chave secreta aqui.
 // Nunca registrar senhas, tokens ou códigos em console/log.
 
-import { SUPABASE_URL as URL_PROJETO, SUPABASE_PUBLISHABLE_KEY as CHAVE_PUBLICA, configurado } from './config.js';
+import { SUPABASE_URL as URL_PROJETO, SUPABASE_PUBLISHABLE_KEY as CHAVE_PUBLICA, configurado } from './config.js?v=20261225-3';
 const CHAVE_SESSAO = 'gestao-restaurante:sessao';
 const MARGEM_RENOVACAO_MS = 60_000;
 

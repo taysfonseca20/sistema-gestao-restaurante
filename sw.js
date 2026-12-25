@@ -1,5 +1,25 @@
-const CACHE='gestao-restaurante-cadastro-20261225-v2';
-const STATIC=['./','./index.html','./css/app.css','./css/temas.css','./js/app.js','./js/auth.js','./js/cloud.js','./js/importar.js','./js/config.js','./js/theme.js','./js/money.js','./js/progresso.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(STATIC)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('gestao-restaurante')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope))return;const allowed=STATIC.some(p=>new URL(p,self.registration.scope).href===u.href);if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match(new URL('./index.html',self.registration.scope))));}else if(allowed){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));}});
+// The release suffix prevents old installed PWAs combining an old module with new HTML.
+const VERSION='20261225-3';
+const CACHE='gestao-restaurante-cadastro-'+VERSION;
+const FILES=['./css/app.css','./css/temas.css','./js/app.js','./js/auth.js','./js/cloud.js','./js/importar.js','./js/config.js','./js/theme.js','./js/money.js','./js/progresso.js','./manifest.webmanifest'];
+const STATIC=['./index.html',...FILES.map(p=>p+'?v='+VERSION),'./icons/icon-192.png','./icons/icon-512.png'];
+const url=p=>new URL(p,self.registration.scope).href;
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const c=await caches.open(CACHE);
+ await c.addAll(STATIC.map(p=>new Request(url(p),{cache:'reload'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(k=>k.startsWith('gestao-restaurante')&&k!==CACHE).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+ const u=new URL(e.request.url);
+ if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope))return;
+ if(e.request.mode==='navigate'){
+  e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>caches.open(CACHE).then(c=>c.match(url('./index.html')))));
+ }else if(STATIC.some(p=>url(p)===u.href)){
+  e.respondWith(caches.open(CACHE).then(c=>c.match(e.request).then(r=>r||fetch(e.request,{cache:'reload'}))));
+ }
+});
