@@ -29,6 +29,7 @@ const ROTAS = {
   '/mais': { aba: 'mais', titulo: 'Mais', fn: telaMais },
   '/cadastro': { aba: 'mais', titulo: 'Cadastro da empresa', fn: telaCadastro },
   '/diagnostico': { aba: 'mais', titulo: 'Diagnóstico', fn: telaDiagnostico },
+  '/conferencia': { aba: 'mais', titulo: 'Conferir informações', fn: telaConferencia },
 };
 
 const app = document.getElementById('app');
@@ -164,11 +165,41 @@ function telaDiagnostico() {
     <div class="cartao">
       <div class="rotulo">Itens pendentes de confirmação</div>
       <div class="numero">${contarPendencias(d)}</div>
+      <p><a href="#/conferencia">Conferir agora</a></p>
     </div>
     <h2>Margem por produto</h2>
     <div class="cartao">
       ${d.produtos.length ? `<ul class="lista">${linhas}</ul>` : '<p class="vazio">Nenhum produto cadastrado.</p>'}
       <p class="pequeno">Margem bruta = (preço − custo informado) ÷ preço. Não inclui embalagem, perdas, taxas, tributos nem custos indiretos, que ainda não estão no sistema.</p>
+    </div>`;
+}
+
+function telaConferencia() {
+  const d = carregar();
+  const itens = [];
+  for (const [campo, rotulo] of CAMPOS_EMPRESA) {
+    const c = d.empresa[campo];
+    if (c && c.status !== 'confirmado') itens.push({ rotulo, valor: c.valor || '—', status: c.status });
+  }
+  for (const [k, cfg] of Object.entries(COLECOES)) {
+    for (const i of d[k]) {
+      if (i.status !== 'confirmado') itens.push({ rotulo: cfg.titulo, valor: i.nome || '—', status: i.status });
+    }
+  }
+  if (!itens.length) {
+    return `<h1>Conferir informações</h1>
+      <div class="cartao"><p class="vazio">Nada para conferir agora. Quando você cadastrar ou importar informações, elas aparecem aqui antes de serem confirmadas.</p></div>`;
+  }
+  const linhas = itens.map((i) => `<li><span><strong>${esc(i.rotulo)}:</strong> ${esc(String(i.valor))}</span><span class="pequeno">${esc(STATUS[i.status] || i.status)}</span></li>`).join('');
+  return `
+    <h1>Conferir informações</h1>
+    <p class="pequeno">Confira a lista abaixo. Se estiver tudo certo, confirme de uma vez. Você pode corrigir cada informação no cadastro depois.</p>
+    <div class="cartao">
+      <div class="rotulo">Aguardando confirmação: ${itens.length}</div>
+      <ul class="lista">${linhas}</ul>
+      <form data-form="confirmar-tudo" style="margin-top:14px">
+        <button class="botao" type="submit">Confirmar tudo</button>
+      </form>
     </div>`;
 }
 
@@ -281,6 +312,17 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const fd = new FormData(f);
   const d = carregar();
+
+  if (tipo === 'confirmar-tudo') {
+    for (const [campo] of CAMPOS_EMPRESA) {
+      if (d.empresa[campo] && d.empresa[campo].status !== 'confirmado') d.empresa[campo].status = 'confirmado';
+    }
+    for (const k of Object.keys(COLECOES)) {
+      for (const i of d[k]) if (i.status !== 'confirmado') i.status = 'confirmado';
+    }
+    if (gravar(d)) { aviso('Tudo conferido.'); render(); }
+    return;
+  }
 
   if (tipo === 'aparencia') {
     const cor = String(fd.get('cor') || '').trim();
