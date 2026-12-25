@@ -11,7 +11,7 @@ async function chamar(caminho, { metodo = 'POST', corpo, token } = {}) {
   let resposta;
   try {
     resposta = await fetch(URL_PROJETO + caminho, {
-      method: metodo,
+      method: metodo, cache: 'no-store',
       headers: {
         apikey: CHAVE_PUBLICA,
         'Content-Type': 'application/json',
@@ -28,8 +28,8 @@ async function chamar(caminho, { metodo = 'POST', corpo, token } = {}) {
 }
 
 export function validarSenha(senha) {
-  if (senha.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.';
-  if (!/[A-Za-z]/.test(senha) || !/\d/.test(senha)) return 'A senha precisa ter letras e números.';
+  if (senha.length < 12) return 'A senha precisa ter pelo menos 12 caracteres.';
+  if (senha.length > 128) return 'A senha pode ter até 128 caracteres.';
   return null;
 }
 
@@ -38,20 +38,21 @@ function gravarSessao(dados) {
     access_token: dados.access_token,
     refresh_token: dados.refresh_token,
     expires_at: Date.now() + (dados.expires_in || 3600) * 1000,
-    email: dados.user?.email || '',
-    user_id: dados.user?.id || '',
+    email: dados.user?.email || lerSessao()?.email || '',
+    nome: dados.user?.user_metadata?.nome || lerSessao()?.nome || '',
+    user_id: dados.user?.id || lerSessao()?.user_id || '',
   };
-  try { localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao)); } catch { /* armazenamento indisponível */ }
+  try { sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao)); } catch { /* armazenamento indisponível */ }
   return sessao;
 }
 
 function limparSessao() {
-  try { localStorage.removeItem(CHAVE_SESSAO); } catch { /* ignorar */ }
+  try { sessionStorage.removeItem(CHAVE_SESSAO); } catch { /* ignorar */ }
 }
 
 function lerSessao() {
   try {
-    const raw = localStorage.getItem(CHAVE_SESSAO);
+    const raw = sessionStorage.getItem(CHAVE_SESSAO);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -80,10 +81,10 @@ export function mensagemErro(status) {
 }
 
 // Mensagens genéricas para não revelar se a conta existe.
-export async function cadastrar(email, senha) {
+export async function cadastrar(email, senha, nome = '') {
   const erroSenha = validarSenha(senha);
   if (erroSenha) return { ok: false, mensagem: erroSenha };
-  const r = await chamar('/auth/v1/signup', { corpo: { email, password: senha } });
+  const r = await chamar('/auth/v1/signup', { corpo: { email, password: senha, data: {nome: String(nome).trim().slice(0,120)} } });
   if (r.status === 429 || r.status === 0) return { ok: false, mensagem: mensagemErro(r.status) };
   if (!r.ok) return { ok: false, mensagem: 'Não foi possível criar a conta. Verifique os dados e tente de novo.' };
   return { ok: true, mensagem: 'Se o e-mail for válido, enviamos um link de verificação. Confirme o e-mail antes de entrar.' };
@@ -122,7 +123,7 @@ export async function definirNovaSenha(tokenRecuperacao, novaSenha) {
 
 export async function sair() {
   const s = lerSessao();
-  if (s) await chamar('/auth/v1/logout', { token: s.access_token }).catch(() => {});
+  if (s) await chamar('/auth/v1/logout?scope=local', { token: s.access_token }).catch(() => {});
   limparSessao();
 }
 
@@ -152,4 +153,36 @@ export async function listarEmpresas() {
   if (!s) return { ok: false, erro: 'sem-sessao', lista: [] };
   const r = await chamar('/rest/v1/empresas?select=id,nome,criada_em&order=criada_em.asc', { metodo: 'GET', token: s.access_token });
   return r.ok ? { ok: true, lista: r.dados ?? [] } : { ok: false, erro: 'falhou', lista: [] };
+}
+
+// A sessão permanece apenas na aba. Elimina a cópia persistente da versão antiga,
+// sem remover cadastros históricos armazenados localmente.
+try { localStorage.removeItem(CHAVE_SESSAO); } catch {}
+export function nivelSessao(s) {
+  try {const p=s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(atob(p)).aal || 'aal1';} catch {return 'aal1';}
+}
+export async function fatoresMfa() {
+  const s=await sessaoAtual(); if(!s) throw new Error('Entre novamente.');
+  const r=await chamar('/auth/v1/user',{metodo:'GET',token:s.access_token});
+  if(!r.ok) throw new Error('Não foi possível verificar a sessão.');
+  if(!r.dados?.email_confirmed_at) throw new Error('Confirme seu e-mail antes de continuar.');
+  return (r.dados.factors||[]).filter(f=>f.factor_type==='totp'&&f.status==='verified');
+}
+export async function iniciarMfa() {
+  const s=await sessaoAtual(); if(!s) throw new Error('Entre novamente.');
+  const r=await chamar('/auth/v1/factors',{token:s.access_token,corpo:{factor_type:'totp',friendly_name:'Gestão restaurante'}});
+  if(!r.ok||!r.dados?.id||!r.dados.totp?.secret) throw new Error('Não foi possível iniciar a proteção. Tente novamente.');
+  return {id:r.dados.id,secret:r.dados.totp.secret};
+}
+export async function validarMfa(id,codigo) {
+  if(!/^\d{6}$/.test(codigo)) throw new Error('Informe os seis números do aplicativo autenticador.');
+  const s=await sessaoAtual(); if(!s) throw new Error('Entre novamente.');
+  const base='/auth/v1/factors/'+encodeURIComponent(id);
+  const c=await chamar(base+'/challenge',{token:s.access_token});
+  if(!c.ok||!c.dados?.id) throw new Error('Não foi possível solicitar a verificação.');
+  const v=await chamar(base+'/verify',{token:s.access_token,corpo:{challenge_id:c.dados.id,code:codigo}});
+  if(!v.ok||!v.dados?.access_token) throw new Error('Código inválido ou expirado. Tente novamente.');
+  const nova=gravarSessao(v.dados);
+  if(nivelSessao(nova)!=='aal2') {limparSessao();throw new Error('Não foi possível confirmar a proteção. Entre novamente.');}
+  return nova;
 }

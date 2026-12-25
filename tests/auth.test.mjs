@@ -9,6 +9,7 @@ globalThis.localStorage = {
   removeItem: (k) => memoria.delete(k),
 };
 
+globalThis.sessionStorage=globalThis.localStorage;
 let respostaSimulada = null;
 globalThis.fetch = async () => {
   if (respostaSimulada instanceof Error) throw respostaSimulada;
@@ -23,15 +24,15 @@ beforeEach(() => {
   respostaSimulada = null;
 });
 
-test('senha precisa de 8 caracteres, com letras e números', () => {
-  assert.match(auth.validarSenha('abc123'), /8 caracteres/);
-  assert.match(auth.validarSenha('abcdefgh'), /letras e números/);
-  assert.equal(auth.validarSenha('abcdef12'), null);
+test('senha precisa de pelo menos 12 caracteres', () => {
+  assert.match(auth.validarSenha('abc123'), /12 caracteres/);
+  assert.match(auth.validarSenha('abcdefgh'), /12 caracteres/);
+  assert.equal(auth.validarSenha('uma frase longa'), null);
 });
 
 test('cadastro com sucesso pede verificação de e-mail', async () => {
   respostaSimulada = { status: 200, corpo: { id: 'u1' } };
-  const r = await auth.cadastrar('teste@exemplo.com', 'senha1234');
+  const r = await auth.cadastrar('teste@exemplo.com', 'senha de teste 1234');
   assert.equal(r.ok, true);
   assert.match(r.mensagem, /verificação/);
 });
@@ -44,14 +45,14 @@ test('cadastro com senha fraca nem chama o servidor', async () => {
 
 test('erro de limite de tentativas mostra mensagem própria', async () => {
   respostaSimulada = { status: 429, corpo: {} };
-  const r = await auth.entrar('teste@exemplo.com', 'senha1234');
+  const r = await auth.entrar('teste@exemplo.com', 'senha de teste 1234');
   assert.equal(r.ok, false);
   assert.match(r.mensagem, /Muitas tentativas/);
 });
 
 test('login inválido responde mensagem genérica, sem revelar se a conta existe', async () => {
   respostaSimulada = { status: 400, corpo: { error: 'invalid_grant' } };
-  const r = await auth.entrar('inexistente@exemplo.com', 'senha1234');
+  const r = await auth.entrar('inexistente@exemplo.com', 'senha de teste 1234');
   assert.equal(r.ok, false);
   assert.match(r.mensagem, /incorretos/);
   assert.doesNotMatch(r.mensagem, /não existe|cadastrado/);
@@ -62,11 +63,11 @@ test('login válido grava a sessão sem a senha', async () => {
     status: 200,
     corpo: { access_token: 'tok-a', refresh_token: 'tok-r', expires_in: 3600, user: { id: 'u1', email: 'a@b.com' } },
   };
-  const r = await auth.entrar('a@b.com', 'senha1234');
+  const r = await auth.entrar('a@b.com', 'senha de teste 1234');
   assert.equal(r.ok, true);
   const gravado = memoria.get('gestao-restaurante:sessao');
   assert.ok(gravado.includes('tok-a'));
-  assert.equal(gravado.includes('senha1234'), false);
+  assert.equal(gravado.includes('senha de teste 1234'), false);
 });
 
 test('sessão expirada sem renovação é removida', async () => {

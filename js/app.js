@@ -1,453 +1,85 @@
-import { carregar, salvar, STATUS, novoId, estaBloqueado } from './store.js';
-import { reaisParaCentavos, formatarBRL, margemPct } from './money.js';
-import { sessaoAtual, cadastrar, entrar, recuperarSenha, definirNovaSenha, sair, lerRetornoEmail, configurado } from './auth.js';
-import { TEMAS, temaDoUsuario, salvarTemaDoUsuario, aplicarTema, aplicarCorInstitucional, corAceitavel, corValida, contraste } from './theme.js';
-
-let sessao = null;
-let tokenRecuperacao = null;
-let avisoRetorno = '';
-
-const CAMPOS_EMPRESA = [
-  ['razaoSocial', 'Razão social'], ['nomeFantasia', 'Nome fantasia'], ['cnpj', 'CNPJ'],
-  ['aberturaCnpj', 'Data de abertura'], ['regime', 'Regime tributário'], ['segmento', 'Segmento'],
-  ['responsaveis', 'Responsáveis'], ['endereco', 'Endereço'], ['funcionamento', 'Dias e horários de funcionamento'],
-  ['capacidade', 'Capacidade produtiva'], ['modeloComercial', 'Modelo de comercialização'],
-];
-
-const COLECOES = {
-  pontos: { titulo: 'Pontos de venda', rotulo: 'Nome do ponto' },
-  produtos: { titulo: 'Produtos', rotulo: 'Nome do produto' },
-  operadoras: { titulo: 'Operadoras de pagamento', rotulo: 'Nome da operadora (ex.: Rede, Stone)' },
-  beneficios: { titulo: 'Empresas de benefícios', rotulo: 'Nome do benefício (ex.: Ticket, Alelo)' },
+import * as A from './auth.js';
+import {vazio,carregarCadastro,salvarCadastro} from './cloud.js';
+import {lerArquivo,lerLogo,reconciliar,aplicarImportacao} from './importar.js';
+import {TEMAS,aplicarTema,aplicarCorInstitucional,corAceitavel} from './theme.js';
+const $=id=>document.getElementById(id), app=$('app');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const logoOK=x=>typeof x==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x);
+const moeda=x=>Number.isFinite(x)?(x/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+const icon=(k,extra='')=>'<svg class="icon '+extra+'" viewBox="0 0 24 24" aria-hidden="true">'+({home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',file:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/>',chart:'<path d="M4 3v17h17M8 15l4-5 4 2 5-7"/>',store:'<path d="M3 9h18l-2-6H5zM5 9v12h14V9M9 21v-7h6v7"/>',card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',check:'<path d="m5 12 4 4 10-10"/>',plus:'<path d="M12 5v14M5 12h14"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'}[k]||'<circle cx="12" cy="12" r="8"/>')+'</svg>';
+const labels={empresa:'Empresa',pontos:'Pontos de venda',produtos:'Produtos e preços',operadoras:'Operadoras',beneficios:'Benefícios e vales',equipamentos:'Maquininhas',fornecedores:'Fornecedores',contas:'Contas financeiras',condicoes:'Taxas e prazos',setores:'Setores internos',preparacao:'Histórico importado',identidade:'Identidade visual'};
+const fieldsEmpresa={nomeFantasia:'Nome fantasia',razaoSocial:'Razão social',cnpj:'CNPJ',aberturaCnpj:'Abertura do CNPJ',regime:'Regime tributário',segmento:'Segmento',responsaveis:'Responsáveis',endereco:'Endereço',cidade:'Cidade',estado:'Estado',cep:'CEP',funcionamento:'Dias e horários',capacidade:'Capacidade de produção',modeloComercial:'Modelo de comercialização',email:'E-mail comercial',telefone:'Telefone'};
+const specs={
+pontos:[['codigo','Código'],['nome','Nome do ponto','required']],
+produtos:[['codigo','Código'],['nome','Produto','required'],['precoCentavos','Preço de venda (R$)','money'],['custoCentavos','Custo de produção (R$)','money']],
+operadoras:[['codigo','Código'],['nome','Operadora','required']],
+beneficios:[['codigo','Código'],['nome','Nome do benefício','required']],
+equipamentos:[['codigo','Código'],['nome','Nome da maquininha','required'],['operadora','Operadora','operadoras'],['ponto','Ponto de venda','pontos'],['modalidades','Modalidades (ex.: crédito, débito, Pix)'],['beneficios','Vales aceitos (separados por vírgula)','multi-beneficios']],
+fornecedores:[['codigo','Código'],['nome','Fornecedor','required'],['categoria','Categoria'],['pagamento','Forma de pagamento']],
+contas:[['nome','Conta','required'],['tipo','Tipo'],['saldoCentavos','Saldo inicial (R$)','money']],
+condicoes:[['nome','Identificação','required'],['equipamento','Maquininha','equipamentos'],['modalidade','Modalidade'],['taxa','Taxa (%)','decimal'],['prazo','Prazo de recebimento']],
+setores:[['nome','Setor','required'],['tipo','Tipo']],
 };
-
-const ROTAS = {
-  '/inicio': { aba: 'inicio', titulo: 'Início', fn: telaInicio },
-  '/caixa': { aba: 'caixa', titulo: 'Caixa', fn: () => emBreve('Caixa', ['Entradas e saídas por ponto', 'Fechamento diário']) },
-  '/registrar': { aba: 'registrar', titulo: 'Registrar', fn: () => emBreve('Registrar', ['Fotografar comprovante', 'Registrar venda, compra, despesa, recebimento e pagamento']) },
-  '/financeiro': { aba: 'financeiro', titulo: 'Financeiro', fn: () => emBreve('Financeiro', ['Contas a pagar e a receber', 'Dívidas e recuperação financeira']) },
-  '/mais': { aba: 'mais', titulo: 'Mais', fn: telaMais },
-  '/cadastro': { aba: 'mais', titulo: 'Cadastro da empresa', fn: telaCadastro },
-  '/diagnostico': { aba: 'mais', titulo: 'Diagnóstico', fn: telaDiagnostico },
-  '/conferencia': { aba: 'mais', titulo: 'Conferir informações', fn: telaConferencia },
-};
-
-const app = document.getElementById('app');
-
-function esc(v) {
-  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let sess=null, companies=[], current=null, dados=vazio(), rev=0, busy=false, epoch=0, preview=[], warnings=[], edit=null, noticeTimer, factor=null, recovery='', loaded=false, sub='empresa';
+const page=()=>location.hash.replace('#/','')||'inicio';
+const goto=x=>{if(page()===x)render();else location.hash='#/'+x;};
+const message=t=>{const el=$('aviso');el.textContent=t;el.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.hidden=true,6000);};
+const btn=(t,action,style='')=>'<button type="button" class="btn '+style+'" data-action="'+action+'">'+t+'</button>';
+const link=(t,route,k,active=false)=>'<a class="nav-link '+(active?'active':'')+'" href="#/'+route+'">'+icon(k)+esc(t)+'</a>';
+const brand=()=>'<div class="brand"><span class="brandmark">G</span><div><strong>Gestão Restaurante</strong><small>SEU NEGÓCIO, MAIS LEVE</small></div></div>';
+const head=(a,b='',action='')=>'<div class="pagehead"><div><h1>'+esc(a)+'</h1>'+(b?'<p class="sub">'+esc(b)+'</p>':'')+'</div>'+action+'</div>';
+function theme(){let pref='automatico';try{pref=localStorage.getItem('gr:tema:'+sess?.user_id)||'automatico';}catch{}aplicarTema(pref==='automatico'?'minimalista':pref);aplicarCorInstitucional(pref==='automatico'?dados.identidade?.corInstitucional:undefined);}
+function shell(on){
+ $('lateral').hidden=!on;$('mobile').hidden=!on;
+ $('cabecalho').innerHTML=on?(logoOK(dados.identidade?.logo)?'<img alt="Logomarca da empresa" class="logo" src="'+esc(dados.identidade.logo)+'">':'')+'<select id="empresaSelect" aria-label="Empresa ativa">'+companies.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===current?.id?'selected':'')+'>'+esc(c.id===current?.id?dados.empresa.nomeFantasia?.valor||c.nome:c.nome)+'</option>').join('')+'<option value="new">+ Nova empresa</option></select>':brand();
+ $('statusNuvem').textContent=on?(busy?'Salvando…':'✓ Na nuvem'):'';
+ if(!on)return;
+ const p=page(), links=[['Visão geral','inicio','home'],['Cadastros','cadastro','store'],['Importar documentos','importar','upload'],['Diagnóstico','diagnostico','chart'],['Configurações','configuracoes','settings']];
+ $('lateral').innerHTML=brand()+'<div class="nav-group">'+links.map(([t,r,k])=>link(t,r,k,p===r||p.startsWith(r+'/'))).join('')+'</div><div class="nav-group"><div class="nav-label">Financeiro · próxima etapa</div>'+link('Fechamento diário','financeiro','file')+link('Fluxo de caixa','financeiro','chart')+link('Contas a pagar e receber','financeiro','card')+'</div><div class="lateral-bottom">'+esc(sess?.nome||sess?.email)+'<br>'+btn('Sair','logout','ghost')+'</div>';
+ $('mobile').innerHTML=links.map(([t,r,k],i)=>'<a href="#/'+r+'" class="'+(p===r||p.startsWith(r+'/')?'active':'')+'">'+icon(k)+['Início','Cadastros','Importar','Diagnóstico','Ajustes'][i]+'</a>').join('');
 }
-
-function etiqueta(status) {
-  return `<span class="etiqueta ${esc(status)}">${esc(STATUS[status] || 'Não informado')}</span>`;
+function authForm(mode){
+ shell(false);const signup=mode==='cadastro-conta',recover=mode==='recuperar',reset=mode==='nova-senha';
+ app.innerHTML='<div class="authwrap"><div class="authart"><h2>Mais clareza, menos papelada.</h2><p>Organize os pontos de venda, as máquinas e as finanças do seu negócio em um só lugar.</p></div><div class="authcard"><h1>'+ (signup?'Crie sua conta':recover?'Recupere a senha':reset?'Nova senha':'Boas-vindas')+'</h1><p class="muted">'+(signup?'Comece com o básico. Configure sua empresa no seu ritmo.':recover?'Enviaremos as instruções por e-mail.':reset?'Escolha uma senha nova.':'Entre para continuar a gestão do seu negócio.')+'</p><form id="authform" data-mode="'+mode+'">'+(signup?field('nome','Seu nome','','required'):'')+(!reset?field('email','E-mail','','email'):'')+(!recover?field('senha','Senha','','password'):'')+((signup||reset)?'<small>Use pelo menos 12 caracteres.</small>':'')+'<button class="btn block">'+(signup?'Criar conta':recover?'Enviar instruções':reset?'Alterar senha':'Entrar')+'</button></form><div class="actions"><a href="#/entrar">Entrar</a><a href="#/cadastro-conta">Criar conta</a><a href="#/recuperar">Esqueci a senha</a></div></div></div>';
 }
-
-function selectStatus(atual, attrs) {
-  const opcoes = Object.entries(STATUS)
-    .map(([k, v]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${v}</option>`).join('');
-  return `<select aria-label="Status" ${attrs}>${opcoes}</select>`;
+function field(key,label,value='',type=''){
+ let val=String(value??''), input='';
+ if(type==='money'){val=value===undefined||value===''?'':String(Number(value)/100).replace('.',',');type='decimal';}
+ if(specs[type]||type==='beneficios'){const options=dados[type]||[];input='<select name="'+key+'"><option value="">Selecione</option>'+options.filter(o=>o.status!=='inativo').map(o=>'<option '+(o.nome===value?'selected':'')+'>'+esc(o.nome)+'</option>').join('')+(value&&!options.some(o=>o.nome===value)?'<option selected>'+esc(val)+'</option>':'')+'</select>';}
+ else if(type==='multi-beneficios'){const opts=dados.beneficios||[];const names=String(value||'').split(/[,;\/]/).map(x=>x.trim());input='<div>'+opts.map(o=>'<label><input type="checkbox" name="'+key+'" value="'+esc(o.nome)+'" '+(names.some(n=>n.toLowerCase()===o.nome.toLowerCase())?'checked':'')+'> '+esc(o.nome)+'</label>').join('')+'<input name="'+key+'_extra" placeholder="Outros vales" value="'+esc(names.filter(n=>n&&!opts.some(o=>o.nome.toLowerCase()===n.toLowerCase())).join(', '))+'"></div>';}
+ else input='<input name="'+key+'" value="'+esc(val)+'" '+(type==='required'?'required maxlength="160"':type==='password'?'required type="password" autocomplete="current-password" maxlength="128"':type==='email'?'required type="email" autocomplete="email"':type==='decimal'?'inputmode="decimal" placeholder="0,00"':'maxlength="500"')+'>';
+ return '<label class="field"><span>'+esc(label)+'</span>'+input+'</label>';
 }
-
-function aviso(texto) {
-  const el = document.getElementById('aviso');
-  el.textContent = texto;
-  el.hidden = false;
-  clearTimeout(aviso.t);
-  aviso.t = setTimeout(() => (el.hidden = true), 2600);
-}
-
-function gravar(dados) {
-  if (estaBloqueado()) {
-    aviso('Dados existentes não puderam ser lidos. Nada foi alterado para proteger suas informações.');
-    return false;
-  }
-  if (!salvar(dados)) {
-    aviso('Não foi possível salvar neste aparelho. Verifique o espaço de armazenamento.');
-    return false;
-  }
-  aviso('Salvo neste aparelho.');
-  return true;
-}
-
-function emBreve(titulo, itens) {
-  return `
-    <h1>${esc(titulo)}</h1>
-    <div class="cartao emBreve">
-      <p><strong>Ainda não disponível.</strong> Este módulo entra nas próximas etapas, depois da validação do Módulo 01.</p>
-      <ul>${itens.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
-    </div>`;
-}
-
-function telaInicio() {
-  const d = carregar();
-  const pendentes = contarPendencias(d);
-  return `
-    <h1>${esc(d.empresa.nomeFantasia?.valor || 'Minha empresa')}</h1>
-    <div class="grade">
-      <div class="cartao"><div class="rotulo">Pontos de venda</div><div class="numero">${d.pontos.length}</div></div>
-      <div class="cartao"><div class="rotulo">Produtos</div><div class="numero">${d.produtos.length}</div></div>
-      <div class="cartao"><div class="rotulo">Itens pendentes</div><div class="numero">${pendentes}</div></div>
-    </div>
-    <div class="cartao">
-      <p>Os dados de faturamento, saldo e recebimentos aparecerão aqui quando os módulos de caixa e financeiro estiverem prontos.</p>
-      <div class="acoes"><a class="botao secundario" href="#/cadastro">Completar cadastro</a><a class="botao secundario" href="#/diagnostico">Ver diagnóstico</a></div>
-    </div>`;
-}
-
-function contarPendencias(d) {
-  let n = 0;
-  for (const [campo] of CAMPOS_EMPRESA) {
-    if (d.empresa[campo] && d.empresa[campo].status !== 'confirmado') n++;
-  }
-  for (const k of Object.keys(COLECOES)) {
-    n += d[k].filter((i) => i.status !== 'confirmado').length;
-  }
-  return n;
-}
-
-function telaCadastro() {
-  const d = carregar();
-  const campos = CAMPOS_EMPRESA.map(([k, rotulo]) => {
-    const c = d.empresa[k] || { valor: '', status: 'nao_informado' };
-    return `
-      <label for="e-${k}">${esc(rotulo)}</label>
-      <div class="linha">
-        <input id="e-${k}" name="${k}" value="${esc(c.valor)}">
-        ${selectStatus(c.status, `name="${k}__status"`)}
-      </div>`;
-  }).join('');
-
-  const listas = Object.entries(COLECOES).map(([chave, cfg]) => `
-    <h2>${esc(cfg.titulo)}</h2>
-    <div class="cartao">
-      ${d[chave].length === 0 ? '<p class="vazio">Nenhum item cadastrado.</p>' : `
-      <ul class="lista">
-        ${d[chave].map((i) => `
-          <li>
-            <span>${esc(i.nome)}${chave === 'produtos' ? ` — ${esc(formatarBRL(i.precoCentavos))}` : ''}</span>
-            <span class="acoes">
-              ${selectStatus(i.status, `data-status-de="${chave}" data-id="${esc(i.id)}"`)}
-              <button type="button" class="botao perigo" data-acao="remover" data-colecao="${chave}" data-id="${esc(i.id)}">Remover</button>
-            </span>
-          </li>`).join('')}
-      </ul>`}
-      <form data-form="novo" data-colecao="${chave}" class="linha" style="margin-top:12px">
-        <div><label for="n-${chave}">${esc(cfg.rotulo)}</label><input id="n-${chave}" name="nome" required></div>
-        ${chave === 'produtos' ? `
-          <div><label for="p-${chave}">Preço (R$)</label><input id="p-${chave}" name="preco" inputmode="decimal" placeholder="12,50"></div>
-          <div><label for="c-${chave}">Custo (R$)</label><input id="c-${chave}" name="custo" inputmode="decimal" placeholder="opcional"></div>` : ''}
-        <button class="botao" type="submit">Adicionar</button>
-      </form>
-    </div>`).join('');
-
-  return `
-    <h1>Cadastro da empresa</h1>
-    <p class="pequeno">Preencha aos poucos. Nada é obrigatório. Cada informação mostra se está confirmada, estimada, pendente ou não informada.</p>
-    <h2>Dados da empresa</h2>
-    <form data-form="empresa" class="cartao">
-      ${campos}
-      <div style="margin-top:14px"><button class="botao" type="submit">Salvar dados da empresa</button></div>
-    </form>
-    ${listas}
-    <p class="pequeno">Edição de nome e preço de itens já cadastrados ainda não está disponível: remova e cadastre de novo.</p>`;
-}
-
-function telaDiagnostico() {
-  const d = carregar();
-  const linhas = d.produtos.map((p) => {
-    if (p.precoCentavos == null) return `<li><span>${esc(p.nome)}</span><span class="pequeno">Preço não informado</span></li>`;
-    if (p.custoCentavos == null) return `<li><span>${esc(p.nome)} (${esc(formatarBRL(p.precoCentavos))})</span><span class="pequeno">Custo não informado</span></li>`;
-    const m = margemPct(p.precoCentavos, p.custoCentavos);
-    return `<li><span>${esc(p.nome)} (${esc(formatarBRL(p.precoCentavos))})</span><span>Margem bruta ${esc(String(m).replace('.', ','))}%</span></li>`;
-  }).join('');
-  return `
-    <h1>Diagnóstico</h1>
-    <div class="cartao">
-      <div class="rotulo">Itens pendentes de confirmação</div>
-      <div class="numero">${contarPendencias(d)}</div>
-      <p><a href="#/conferencia">Conferir agora</a></p>
-    </div>
-    <h2>Margem por produto</h2>
-    <div class="cartao">
-      ${d.produtos.length ? `<ul class="lista">${linhas}</ul>` : '<p class="vazio">Nenhum produto cadastrado.</p>'}
-      <p class="pequeno">Margem bruta = (preço − custo informado) ÷ preço. Não inclui embalagem, perdas, taxas, tributos nem custos indiretos, que ainda não estão no sistema.</p>
-    </div>`;
-}
-
-function telaConferencia() {
-  const d = carregar();
-  const itens = [];
-  for (const [campo, rotulo] of CAMPOS_EMPRESA) {
-    const c = d.empresa[campo];
-    if (c && c.status !== 'confirmado') itens.push({ rotulo, valor: c.valor || '—', status: c.status });
-  }
-  for (const [k, cfg] of Object.entries(COLECOES)) {
-    for (const i of d[k]) {
-      if (i.status !== 'confirmado') itens.push({ rotulo: cfg.titulo, valor: i.nome || '—', status: i.status });
-    }
-  }
-  if (!itens.length) {
-    return `<h1>Conferir informações</h1>
-      <div class="cartao"><p class="vazio">Nada para conferir agora. Quando você cadastrar ou importar informações, elas aparecem aqui antes de serem confirmadas.</p></div>`;
-  }
-  const linhas = itens.map((i) => `<li><span><strong>${esc(i.rotulo)}:</strong> ${esc(String(i.valor))}</span><span class="pequeno">${esc(STATUS[i.status] || i.status)}</span></li>`).join('');
-  return `
-    <h1>Conferir informações</h1>
-    <p class="pequeno">Confira a lista abaixo. Se estiver tudo certo, confirme de uma vez. Você pode corrigir cada informação no cadastro depois.</p>
-    <div class="cartao">
-      <div class="rotulo">Aguardando confirmação: ${itens.length}</div>
-      <ul class="lista">${linhas}</ul>
-      <form data-form="confirmar-tudo" style="margin-top:14px">
-        <button class="botao" type="submit">Confirmar tudo</button>
-      </form>
-    </div>`;
-}
-
-function telaMais() {
-  return `
-    <h1>Mais</h1>
-    ${telaAparencia()}
-    <div class="cartao"><a href="#/cadastro">Cadastro da empresa</a></div>
-    <div class="cartao"><a href="#/diagnostico">Diagnóstico</a></div>
-    <div class="cartao"><p class="pequeno">Conta: ${esc(sessao?.email || '')}</p><button type="button" class="botao secundario" data-acao="sair">Sair</button></div>
-    <div class="cartao">
-      <h2 style="margin-top:0">Sobre esta versão</h2>
-      <ul>
-        <li>Dados guardados apenas neste aparelho e navegador.</li>
-        <li>Ainda sem login. Não use com dados reais de terceiros até que a autenticação seja implementada.</li>
-        <li>Sem backup automático ainda.</li>
-      </ul>
-    </div>`;
-}
-
-
-function telaAuth(rota) {
-  if (!configurado()) {
-    return `<h1>Entrar</h1><div class="cartao"><p><strong>Configuração pendente.</strong> O projeto de autenticação ainda não foi conectado a este aplicativo.</p></div>`;
-  }
-  const aviso = avisoRetorno ? `<div class="cartao"><p>${esc(avisoRetorno)}</p></div>` : '';
-  const senhaRegra = '<p class="pequeno">Mínimo de 8 caracteres, com letras e números.</p>';
-  if (rota === '/cadastrar') return `
-    <h1>Criar conta</h1>${aviso}
-    <form data-form="auth-cadastrar" class="cartao">
-      <label for="c-email">E-mail</label><input id="c-email" name="email" type="email" autocomplete="email" required>
-      <label for="c-senha">Senha</label><input id="c-senha" name="senha" type="password" autocomplete="new-password" required>
-      ${senhaRegra}
-      <div style="margin-top:14px"><button class="botao" type="submit">Criar conta</button></div>
-    </form>
-    <p><a href="#/entrar">Já tenho conta</a></p>`;
-  if (rota === '/recuperar') return `
-    <h1>Recuperar senha</h1>${aviso}
-    <form data-form="auth-recuperar" class="cartao">
-      <label for="r-email">E-mail cadastrado</label><input id="r-email" name="email" type="email" autocomplete="email" required>
-      <div style="margin-top:14px"><button class="botao" type="submit">Enviar instruções</button></div>
-    </form>
-    <p><a href="#/entrar">Voltar</a></p>`;
-  if (rota === '/nova-senha') return `
-    <h1>Nova senha</h1>${aviso}
-    <form data-form="auth-nova-senha" class="cartao">
-      <label for="n-senha">Nova senha</label><input id="n-senha" name="senha" type="password" autocomplete="new-password" required>
-      ${senhaRegra}
-      <div style="margin-top:14px"><button class="botao" type="submit">Salvar nova senha</button></div>
-    </form>`;
-  return `
-    <h1>Entrar</h1>${aviso}
-    <form data-form="auth-entrar" class="cartao">
-      <label for="l-email">E-mail</label><input id="l-email" name="email" type="email" autocomplete="username" required>
-      <label for="l-senha">Senha</label><input id="l-senha" name="senha" type="password" autocomplete="current-password" required>
-      <div style="margin-top:14px"><button class="botao" type="submit">Entrar</button></div>
-    </form>
-    <p class="acoes"><a href="#/cadastrar">Criar conta</a> · <a href="#/recuperar">Esqueci a senha</a></p>`;
-}
-
-function aplicarAparencia() {
-  aplicarTema(temaDoUsuario(sessao?.user_id));
-  const cor = carregar().identidade?.corInstitucional;
-  aplicarCorInstitucional(cor && corValida(cor) ? cor : '');
-}
-
-function telaAparencia() {
-  const d = carregar();
-  const temaAtual = temaDoUsuario(sessao?.user_id);
-  const cor = d.identidade?.corInstitucional || '';
-  return `
-    <h2>Aparência</h2>
-    <form data-form="aparencia" class="cartao">
-      <label for="a-tema">Tema (vale só para você, neste aparelho)</label>
-      <select id="a-tema" name="tema">
-        ${TEMAS.map((t) => `<option value="${esc(t.id)}" ${t.id === temaAtual ? 'selected' : ''}>${esc(t.nome)} — ${esc(t.descricao)}</option>`).join('')}
-      </select>
-      <label for="a-cor">Cor institucional (opcional, ex.: #1d4f91)</label>
-      <input id="a-cor" name="cor" value="${esc(cor)}" placeholder="#RRGGBB" autocomplete="off">
-      <p class="pequeno">A cor precisa ter contraste suficiente com texto branco. Se não tiver, o app recusa.</p>
-      <div style="margin-top:14px"><button class="botao" type="submit">Salvar aparência</button></div>
-    </form>`;
-}
-
-function render() {
-  aplicarAparencia();
-  const hash = location.hash.replace(/^#/, '') || '/inicio';
-  const barra = document.querySelector('.barra');
-  if (!sessao) {
-    const rotasAuth = ['/entrar', '/cadastrar', '/recuperar', '/nova-senha'];
-    const rota = rotasAuth.includes(hash) ? hash : '/entrar';
-    barra.hidden = true;
-    document.getElementById('titulo').textContent = 'Gestão Restaurante';
-    app.innerHTML = telaAuth(rota);
-    window.scrollTo(0, 0);
-    return;
-  }
-  barra.hidden = false;
-  const rota = ROTAS[hash] || ROTAS['/inicio'];
-  document.getElementById('titulo').textContent = rota.titulo;
-  document.querySelectorAll('.barra a').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === rota.aba));
-  app.innerHTML = rota.fn();
-  window.scrollTo(0, 0);
-}
-
-document.addEventListener('submit', (e) => {
-  const f = e.target;
-  const tipo = f.dataset.form;
-  if (!tipo || tipo.startsWith('auth-')) return;
-  e.preventDefault();
-  const fd = new FormData(f);
-  const d = carregar();
-
-  if (tipo === 'confirmar-tudo') {
-    for (const [campo] of CAMPOS_EMPRESA) {
-      if (d.empresa[campo] && d.empresa[campo].status !== 'confirmado') d.empresa[campo].status = 'confirmado';
-    }
-    for (const k of Object.keys(COLECOES)) {
-      for (const i of d[k]) if (i.status !== 'confirmado') i.status = 'confirmado';
-    }
-    if (gravar(d)) { aviso('Tudo conferido.'); render(); }
-    return;
-  }
-
-  if (tipo === 'aparencia') {
-    const cor = String(fd.get('cor') || '').trim();
-    if (cor && !corValida(cor)) return aviso('Cor inválida. Use o formato #1d4f91.');
-    if (cor && !corAceitavel(cor)) return aviso(`Esta cor tem contraste de ${contraste(cor, '#ffffff').toFixed(1)}:1 com texto branco. Escolha uma mais escura.`);
-    salvarTemaDoUsuario(sessao?.user_id, String(fd.get('tema') || ''));
-    d.identidade = { ...(d.identidade || {}), corInstitucional: cor || null };
-    if (gravar(d)) {
-      aplicarAparencia();
-      aviso('Aparência salva.');
-      render();
-    }
-    return;
-  }
-
-  if (tipo === 'empresa') {
-    for (const [k] of CAMPOS_EMPRESA) {
-      d.empresa[k] = {
-        valor: String(fd.get(k) || '').trim(),
-        status: String(fd.get(`${k}__status`) || 'nao_informado'),
-      };
-    }
-  } else if (tipo === 'novo') {
-    const colecao = f.dataset.colecao;
-    const nome = String(fd.get('nome') || '').trim();
-    if (!nome) return aviso('Informe o nome.');
-    const item = { id: novoId(), nome, status: 'pendente' };
-    if (colecao === 'produtos') {
-      const precoTxt = String(fd.get('preco') || '');
-      const custoTxt = String(fd.get('custo') || '');
-      const preco = precoTxt ? reaisParaCentavos(precoTxt) : null;
-      const custo = custoTxt ? reaisParaCentavos(custoTxt) : null;
-      if (precoTxt && preco === null) return aviso('Preço inválido. Use o formato 12,50.');
-      if (custoTxt && custo === null) return aviso('Custo inválido. Use o formato 12,50.');
-      item.precoCentavos = preco;
-      item.custoCentavos = custo;
-    }
-    d[colecao].push(item);
-  }
-  if (gravar(d)) render();
-});
-
-document.addEventListener('change', (e) => {
-  const s = e.target;
-  if (!s.dataset.statusDe) return;
-  const d = carregar();
-  const item = d[s.dataset.statusDe].find((i) => i.id === s.dataset.id);
-  if (!item) return;
-  item.status = s.value;
-  if (gravar(d)) render();
-});
-
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-acao="remover"]');
-  if (!b) return;
-  if (!confirm('Remover este item? Ele deixa de aparecer, mas o histórico de alterações não é mantido nesta versão.')) return;
-  const d = carregar();
-  d[b.dataset.colecao] = d[b.dataset.colecao].filter((i) => i.id !== b.dataset.id);
-  if (gravar(d)) render();
-});
-
-document.addEventListener('submit', async (e) => {
-  const f = e.target;
-  const tipo = f.dataset.form || '';
-  if (!tipo.startsWith('auth-')) return;
-  e.preventDefault();
-  const fd = new FormData(f);
-  const botao = f.querySelector('button[type="submit"]');
-  if (botao) botao.disabled = true;
-  try {
-    if (tipo === 'auth-cadastrar') {
-      const r = await cadastrar(String(fd.get('email')).trim(), String(fd.get('senha')));
-      aviso(r.mensagem);
-      if (r.ok) location.hash = '#/entrar';
-    } else if (tipo === 'auth-entrar') {
-      const r = await entrar(String(fd.get('email')).trim(), String(fd.get('senha')));
-      if (!r.ok) return aviso(r.mensagem);
-      sessao = r.sessao;
-      avisoRetorno = '';
-      location.hash = '#/inicio';
-      render();
-    } else if (tipo === 'auth-recuperar') {
-      aviso(await recuperarSenha(String(fd.get('email')).trim()));
-    } else if (tipo === 'auth-nova-senha') {
-      const r = await definirNovaSenha(tokenRecuperacao, String(fd.get('senha')));
-      if (!r.ok) return aviso(r.mensagem);
-      tokenRecuperacao = null;
-      avisoRetorno = 'Senha alterada. Entre com a nova senha.';
-      location.hash = '#/entrar';
-      render();
-    }
-  } finally {
-    if (botao) botao.disabled = false;
-  }
-});
-
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-acao="sair"]');
-  if (!b) return;
-  await sair();
-  sessao = null;
-  location.hash = '#/entrar';
-  render();
-});
-
-window.addEventListener('hashchange', render);
-
-async function iniciar() {
-  const retorno = lerRetornoEmail();
-  if (retorno) {
-    if (retorno.tipo === 'recovery' && retorno.accessToken) {
-      tokenRecuperacao = retorno.accessToken;
-      avisoRetorno = 'Defina sua nova senha.';
-      location.hash = '#/nova-senha';
-    } else if (retorno.erro) {
-      avisoRetorno = 'O link não é válido ou expirou. Solicite um novo.';
-    } else {
-      avisoRetorno = 'E-mail verificado. Agora entre com sua senha.';
-    }
-  }
-  sessao = await sessaoAtual();
-  render();
-}
-iniciar();
-
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+async function mfa(){shell(false);app.innerHTML='<div class="authcard panel" style="margin:5vh auto"><h1>Proteção da conta</h1><p class="sub">Verificação em duas etapas obrigatória para acessar dados empresariais.</p><div id="mfaBox" class="section">Verificando sua conta…</div>'+btn('Sair','logout','ghost')+'</div>';try{const fs=await A.fatoresMfa();factor=fs[0]||null;renderMfa();}catch(e){$('mfaBox').textContent=e.message;}}
+function renderMfa(){if(!$('mfaBox'))return;$('mfaBox').innerHTML=factor?'<p class="sub">'+(factor.secret?'Adicione uma conta no Google Authenticator, Microsoft Authenticator ou outro aplicativo TOTP. Use a chave abaixo (baseada no tempo).':'Abra o aplicativo autenticador.')+'</p>'+(factor.secret?'<p class="secret">'+esc(factor.secret)+'</p>':'')+'<form id="mfaform" class="section"><label class="field">Código de 6 números<input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn block formfoot">Verificar e continuar</button></form>':'<p>Proteja sua conta com um aplicativo autenticador.</p>'+btn('Configurar verificação','mfa-start');}
+async function start(){const t=++epoch;sess=await A.sessaoAtual();if(t!==epoch)return;if(!sess){authForm(['cadastro-conta','recuperar','nova-senha'].includes(page())?page():'entrar');return;}if(A.nivelSessao(sess)!=='aal2'){mfa();return;}app.innerHTML='<p>Carregando suas empresas…</p>';const r=await A.listarEmpresas();if(t!==epoch)return;if(!r.ok){app.innerHTML='<div class="panel">Não foi possível carregar as empresas. '+btn('Tentar novamente','retry')+btn('Sair','logout','ghost')+'</div>';return;}companies=r.lista;if(companies.length)await choose(companies[0]);else companyForm();}
+function companyForm(){shell(false);app.innerHTML='<div class="authcard panel" style="margin:5vh auto"><h1>Sua empresa</h1><p class="sub">Informe só o nome para começar. Os demais dados podem ser importados depois.</p><form id="companyform">'+field('nome','Nome do negócio','','required')+'<button class="btn block">Continuar</button></form><div class="actions">'+(current?btn('Voltar','cancel-company','ghost'):'')+btn('Sair','logout','ghost')+'</div></div>';}
+async function choose(c){const id=++epoch;current=null;dados=vazio();preview=[];warnings=[];edit=null;loaded=false;theme();shell(false);app.innerHTML='<p>Carregando cadastro…</p>';try{const r=await carregarCadastro(c.id);if(id!==epoch)return;current=c;dados=r.dados;rev=r.revisao;loaded=true;goto('inicio');}catch(e){if(id!==epoch)return;app.innerHTML='<div class="panel">'+esc(e.message)+' '+btn('Tentar novamente','retry')+btn('Sair','logout','ghost')+'</div>';}}
+async function save(next){if(busy||!current)return false;const id=current.id,token=epoch;busy=true;$('statusNuvem').textContent='Salvando…';for(const el of app.querySelectorAll('button,input,select'))el.disabled=true;if($('empresaSelect'))$('empresaSelect').disabled=true;try{const r=await salvarCadastro(id,next,rev);if(token!==epoch)return false;dados=r.dados;rev=r.revisao;message('Alterações salvas na nuvem.');return true;}catch(e){message(e.message);return false;}finally{busy=false;if(token===epoch){$('statusNuvem').textContent='✓ Na nuvem';for(const el of app.querySelectorAll('button,input,select'))el.disabled=false;if($('empresaSelect'))$('empresaSelect').disabled=false;}}}
+function home(){const count=k=>(dados[k]||[]).filter(x=>x.status!=='inativo').length;const steps=[['Dados da empresa',!!dados.empresa.nomeFantasia?.valor||!!dados.empresa.cnpj?.valor],['Pontos de venda',count('pontos')>0],['Maquininhas e operadoras',count('equipamentos')>0&&count('operadoras')>0],['Produtos e preços',count('produtos')>0],['Fornecedores e contas',count('fornecedores')>0&&count('contas')>0]];const done=steps.filter(x=>x[1]).length;return head('Visão geral','Organize seu negócio, um passo de cada vez.',btn(icon('upload')+' Importar documentos','go-import'))+'<div class="hero"><article class="feature">'+icon('file','heroicon')+'<div><h2>'+ (done===5?'Seu cadastro está organizado.':'Menos digitação, mais tempo para você.')+'</h2><p>Envie os documentos que já tem e revise os dados encontrados antes de salvar.</p></div><a class="btn" href="#/importar">Importar meus arquivos</a></article><article class="panel"><h2>Seu cadastro</h2><div class="num"><strong>'+done+' de 5</strong> etapas preenchidas</div><div class="progress"><div style="width:'+done*20+'%"></div></div><ul class="list checklist">'+steps.map(([s,y])=>'<li class="'+(y?'done':'')+'">'+(y?icon('check'):'○')+esc(s)+'</li>').join('')+'</ul></article></div><div class="grid">'+[['pontos','Pontos de venda','store'],['equipamentos','Maquininhas','card'],['produtos','Produtos','file']].map(([k,t,i])=>'<a class="panel metric" href="#/cadastro/'+k+'">'+icon(i)+'<strong class="num">'+count(k)+'</strong><small>'+t+'</small></a>').join('')+'</div><section class="section"><div class="section-head"><h2>Próximas etapas</h2></div><div class="panel"><p>Fechamento diário, fluxo de caixa e contas a pagar e receber serão integrados depois da validação do cadastro. Nenhum valor fictício está sendo apresentado como saldo real.</p></div></section>';}
+function cadastro(){sub=page().split('/')[1]||'empresa';if(!labels[sub])sub='empresa';const nav='<div class="groupnav">'+Object.keys(labels).filter(k=>k!=='identidade').map(k=>'<a href="#/cadastro/'+k+'" class="'+(sub===k?'active':'')+'">'+labels[k]+'</a>').join('')+'</div>';let content='';
+if(sub==='empresa')content='<div class="panel"><h2>Dados do estabelecimento</h2><form id="empresaform"><div class="fields">'+Object.entries(fieldsEmpresa).map(([k,l])=>field(k,l,dados.empresa[k]?.valor||'')).join('')+'</div><button class="btn formfoot">Salvar dados</button></form></div>';
+else if(sub==='preparacao')content='<div class="panel"><h2>Histórico para revisão</h2><p class="notice">Registros importados ainda não movimentam o caixa. Serão conciliados na próxima etapa.</p>'+((dados.preparacao||[]).map(o=>'<div class="listrow"><div class="line-text"><strong>'+esc(o.nome)+'</strong><p class="muted">'+esc([o.data,o.ponto,o.modalidade].filter(Boolean).join(' · '))+'</p></div><strong>'+moeda(o.valorCentavos)+'</strong></div>').join('')||'<p class="empty">Nenhum histórico importado.</p>')+'</div>';
+else if(specs[sub]){const rows=dados[sub]||[],row=edit?.k===sub?rows.find(r=>r.id===edit.id)||{}:null;content='<div class="split"><div class="panel"><h2>'+labels[sub]+'</h2>'+(rows.map(o=>'<div class="listrow"><div class="line-text"><strong>'+esc(o.nome)+'</strong><p class="muted">'+esc([o.codigo,o.ponto,o.operadora,o.modalidade,o.precoCentavos!==undefined?moeda(o.precoCentavos):'',o.taxa!==undefined?o.taxa+'%':''].filter(Boolean).join(' · '))+'</p><span class="tag '+(o.status==='inativo'?'warn':'ok')+'">'+(o.status==='inativo'?'Inativo':'Ativo')+'</span></div><div class="actions">'+btn('Editar','edit:'+o.id,'secondary')+btn(o.status==='inativo'?'Reativar':'Inativar','toggle:'+o.id,'ghost')+'</div></div>').join('')||'<p class="empty">Nenhum registro. Adicione ou importe seus documentos.</p>')+'</div><div class="panel"><h2>'+(row?.id?'Editar registro':'Novo registro')+'</h2><form id="recordform"><div class="fields">'+specs[sub].map(([k,l,t])=>field(k,l,row?.[k]??'',t)).join('')+'</div><div class="actions formfoot"><button class="btn">Salvar</button>'+(row?btn('Cancelar','cancel-edit','ghost'):'')+'</div></form></div></div>';}
+return head('Cadastros','Configure cada ponto separadamente e mantenha seus dados atualizados.',btn('Importar arquivos','go-import','secondary'))+nav+content;}
+function detail(x){const v=x.dados;if(x.colecao==='empresa')return esc((fieldsEmpresa[v.campo]||v.campo)+': '+(v.valor||'Não informado'));if(x.colecao==='identidade')return 'Logomarca e paleta de cores';return esc([v.nome,v.codigo,v.ponto,v.operadora,v.precoCentavos!==undefined?moeda(v.precoCentavos):'',v.taxa!==undefined?v.taxa+'%':'',v.valorCentavos!==undefined?moeda(v.valorCentavos):''].filter(Boolean).join(' · '));}
+function imports(){const groups=Object.keys(labels).map(k=>[k,preview.map((x,i)=>({...x,i})).filter(x=>x.colecao===k)]).filter(([,a])=>a.length);return head('Importar documentos','Envie os arquivos que já possui. Revise apenas o que precisa de atenção.')+'<div class="panel"><div class="drop">'+icon('upload')+'<h2>Escolha um ou mais arquivos</h2><p class="muted">Word (.docx), Excel (.xlsx), PDF com texto, CSV, TXT e logo PNG/JPEG.</p><input id="files" type="file" multiple accept=".docx,.xlsx,.pdf,.csv,.txt,.png,.jpeg,.jpg"><small>Até 10 MB por documento e 250 KB para logo. Fotos de comprovantes ainda não disponíveis.</small></div>'+(warnings.length?'<div class="notice">'+warnings.map(esc).join('<br>')+'</div>':'')+'</div>'+(preview.length?'<form id="importform" class="panel section"><h2>Revisar '+preview.length+' registros</h2><p class="muted">Conflitos ficam desmarcados até você escolher. A importação só altera a empresa selecionada.</p>'+groups.map(([k,items])=>'<details open class="preview-group"><summary>'+labels[k]+' · '+items.length+'</summary>'+items.map(x=>'<label class="preview-row"><input type="checkbox" name="accept" value="'+x.i+'" '+(x.conflito?'':'checked')+'><div><strong>'+detail(x)+'</strong>'+(x.conflito?'<p class="tag warn">Valor diferente · marque para aceitar o novo valor</p><p>Anterior: '+esc(x.anterior?.valor ?? (x.anterior?.precoCentavos!==undefined ? moeda(x.anterior.precoCentavos) : x.anterior?.nome||'Dados existentes'))+(x.novoConflito?' (será mantido se desmarcado)':'')+'</p>':'')+'<p class="muted">'+esc(x.origem?.arquivo||'')+' · '+esc(x.origem?.local||'')+'</p></div></label>').join('')+'</details>').join('')+'<div class="actions formfoot"><button class="btn">Confirmar e salvar selecionados</button>'+btn('Descartar prévia','discard','secondary')+'</div></form>':'');}
+function diag(){const priced=dados.produtos.filter(p=>Number.isFinite(p.precoCentavos)&&Number.isFinite(p.custoCentavos)&&p.precoCentavos>0&&p.status!=='inativo');return head('Diagnóstico','Veja o que já é possível calcular com os seus dados.')+'<div class="panel"><h2>Preço de venda e custo de produção</h2><p class="muted">Margem de contribuição simplificada: preço menos custo informado. Não representa lucro líquido e não inclui taxas, impostos ou demais despesas.</p>'+ (priced.map(p=>{let m=p.precoCentavos-p.custoCentavos,percent=m/p.precoCentavos*100;return '<div class="listrow"><div><strong>'+esc(p.nome)+'</strong><p class="muted">Venda '+moeda(p.precoCentavos)+' · custo '+moeda(p.custoCentavos)+'</p></div><div><strong>'+moeda(m)+'</strong><p class="tag '+(m<0?'warn':'ok')+'">'+percent.toFixed(1).replace('.',',')+'%</p></div></div>';}).join('')||'<p class="empty">Cadastre preço e custo dos produtos para começar.</p>')+'<a class="btn secondary" href="#/cadastro/produtos">Ver produtos</a></div>';}
+function settings(){let pref='automatico';try{pref=localStorage.getItem('gr:tema:'+sess.user_id)||'automatico';}catch{}return head('Configurações','Personalize a aparência e mantenha sua conta protegida.')+'<div class="split"><div class="panel"><h2>Identidade visual</h2>'+(logoOK(dados.identidade?.logo)?'<img class="logo" alt="Logomarca" src="'+esc(dados.identidade.logo)+'">':'<p class="muted">Nenhuma logomarca enviada.</p>')+'<div class="palette">'+(dados.identidade?.paleta||[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c)).map(c=>'<div class="swatch" style="background:'+c+'"></div>').join('')+'</div><form id="colorform"><label class="field">Cor institucional<input name="cor" type="color" value="'+(corAceitavel(dados.identidade?.corInstitucional)?dados.identidade.corInstitucional:'#40584b')+'"></label><button class="btn formfoot">Salvar cor</button></form><p class="muted section">Para enviar a logomarca, use Importar documentos.</p><a class="btn secondary" href="#/importar">Importar logo</a></div><div class="panel"><h2>Tema deste aparelho</h2><div class="themechoices">'+[{id:'automatico',nome:'Cores da empresa'},...TEMAS].map(t=>'<label><input type="radio" name="theme" value="'+t.id+'" '+(pref===t.id?'checked':'')+'> '+esc(t.nome)+'</label>').join('')+'</div><h2 class="section">Segurança</h2><p>'+icon('lock')+' Verificação em duas etapas ativa.</p><p class="muted">E-mail: '+esc(sess.email)+'</p><div class="actions formfoot">'+btn('Atualizar dados','refresh','secondary')+btn('Sair deste aparelho','logout','danger')+'</div></div></div>';}
+function render(){if(busy)return;if(!current||!loaded){if(!sess)authForm(['cadastro-conta','recuperar','nova-senha'].includes(page())?page():'entrar');return;}theme();shell(true);const p=page();app.innerHTML=p==='importar'?imports():p.startsWith('cadastro')?cadastro():p==='diagnostico'?diag():p==='configuracoes'?settings():p==='financeiro'?head('Financeiro','Em desenvolvimento após a validação do cadastro.')+'<div class="panel">Fechamento diário, fluxo de caixa, contas a pagar e receber e receitas serão disponibilizados na próxima etapa. <a class="btn secondary" href="#/inicio">Voltar</a></div>':home();}
+document.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const f=e.target,fd=new FormData(f),v=k=>String(fd.get(k)||'').trim();try{
+if(f.id==='authform'){const mode=f.dataset.mode;f.querySelector('button').disabled=true;if(mode==='cadastro-conta'){const r=await A.cadastrar(v('email'),String(fd.get('senha')||''),v('nome'));message(r.mensagem);if(r.ok)goto('entrar');}else if(mode==='recuperar'){message(await A.recuperarSenha(v('email')));goto('entrar');}else if(mode==='nova-senha'){const r=await A.definirNovaSenha(recovery,String(fd.get('senha')||''));message(r.ok?'Senha alterada. Entre novamente.':r.mensagem);if(r.ok){recovery='';goto('entrar');}}else{const r=await A.entrar(v('email'),String(fd.get('senha')||''));if(!r.ok)message(r.mensagem);else await start();}f.querySelector('button').disabled=false;return;}
+if(f.id==='mfaform'){f.querySelector('button').disabled=true;try{sess=await A.validarMfa(factor.id,v('codigo'));factor=null;await start();}finally{f.querySelector('button').disabled=false;}return;}
+if(f.id==='companyform'){f.querySelector('button').disabled=true;const r=await A.criarEmpresa(v('nome'));if(!r.ok){f.querySelector('button').disabled=false;throw Error('Não foi possível criar a empresa.');}const list=await A.listarEmpresas();if(!list.ok)throw Error('Empresa criada, mas não foi possível atualizar a lista. Entre novamente.');companies=list.lista;const created=companies.find(c=>c.id===r.id);if(!created)throw Error('Atualize a lista de empresas.');await choose(created);return;}
+const next=structuredClone(dados);
+if(f.id==='empresaform'){for(const k of Object.keys(fieldsEmpresa)){const old=dados.empresa[k];if(v(k)!==(old?.valor||''))next.empresa[k]={valor:v(k),status:v(k)?'confirmado':'nao_informado'};}if(await save(next))render();}
+if(f.id==='recordform'){const old=edit?.k===sub?next[sub].find(x=>x.id===edit.id):null;const row={...old,id:old?.id||crypto.randomUUID(),status:old?.status||'confirmado'};for(const [k,l,t] of specs[sub]){let a=v(k);if(t==='money'||t==='decimal'){if(a){const n=Number(a.replace(/\./g,a.includes(',')?'':'.').replace(',','.'));if(!Number.isFinite(n)||n<0)throw Error('Confira '+l+'.');row[k]=t==='money'?Math.round(n*100):n;}else delete row[k];}else if(t==='multi-beneficios')row[k]=[...fd.getAll(k),v(k+'_extra')].filter(Boolean).join(', ');else row[k]=a;}
+if(old?.precoCentavos!==undefined&&row.precoCentavos!==old.precoCentavos)row.historicoPrecos=[...(old.historicoPrecos||[]),{precoCentavos:old.precoCentavos,alteradoEm:new Date().toISOString()}];if(next[sub].some(x=>x.id!==row.id&&((row.codigo&&x.codigo===row.codigo)||x.nome?.toLocaleLowerCase()===row.nome?.toLocaleLowerCase())))throw Error('Já existe um registro com esse nome ou código. Edite o existente.');if(old)next[sub]=next[sub].map(x=>x.id===row.id?row:x);else next[sub].push(row);if(await save(next)){edit=null;render();}}
+if(f.id==='importform'){const selected=new Set(fd.getAll('accept').map(Number));const choose=preview.flatMap((x,i)=>selected.has(i)?[x]:x.conflito&&x.novoConflito?[{...x,dados:x.anterior}]:[]);if(!choose.length)throw Error('Selecione ao menos um registro.');if(await save(aplicarImportacao(dados,choose))){preview=[];warnings=[];render();}}
+if(f.id==='colorform'){const cor=v('cor');if(!corAceitavel(cor))throw Error('Escolha uma cor mais escura para manter o texto legível.');next.identidade={...next.identidade,corInstitucional:cor};if(await save(next))render();}
+}catch(err){message(err.message||'Não foi possível concluir.');}});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-action]');if(!el||busy)return;const a=el.dataset.action;try{if(a==='logout'){++epoch;await A.sair();sess=null;current=null;loaded=false;dados=vazio();preview=[];factor=null;theme();goto('entrar');render();}else if(a==='retry')await start();else if(a==='mfa-start'){el.disabled=true;factor=await A.iniciarMfa();renderMfa();}else if(a==='cancel-company')render();else if(a==='go-import')goto('importar');else if(a==='discard'){preview=[];warnings=[];render();}else if(a==='cancel-edit'){edit=null;render();}else if(a.startsWith('edit:')){edit={k:sub,id:a.slice(5)};render();}else if(a.startsWith('toggle:')){const next=structuredClone(dados);const row=next[sub]?.find(x=>x.id===a.slice(7));if(row){row.status=row.status==='inativo'?'confirmado':'inativo';if(await save(next))render();}}else if(a==='refresh')await choose(current);}catch(err){message(err.message);el.disabled=false;}});
+document.addEventListener('change',async e=>{const el=e.target;if(busy)return;if(el.id==='empresaSelect'){if(el.value==='new')companyForm();else{const c=companies.find(x=>x.id===el.value);if(c)await choose(c);}}else if(el.name==='theme'){try{localStorage.setItem('gr:tema:'+sess.user_id,el.value);}catch{}theme();}else if(el.id==='files'){const files=Array.from(el.files);if(!files.length)return;const t=epoch;el.disabled=true;warnings=[];preview=[];let items=[];message('Lendo documentos…');for(const f of files.slice(0,12)){try{if(/\.(png|jpe?g)$/i.test(f.name)){items.push({colecao:'identidade',dados:await lerLogo(f),origem:{arquivo:f.name,local:'Imagem'}});}else{const r=await lerArquivo(f);items.push(...r.items);warnings.push(...r.warnings.map(w=>f.name+': '+w));}}catch(err){warnings.push(f.name+': '+err.message);}}if(t!==epoch)return;preview=reconciliar(dados,items);if(!preview.length)warnings.push('Nenhum dado novo reconhecido. Confira o formato e os campos.');render();}});
+window.addEventListener('hashchange',()=>{if(busy)return;edit=null;render();});
+const ret=A.lerRetornoEmail();if(ret?.tipo==='recovery'&&ret.accessToken){recovery=ret.accessToken;await A.sair();authForm('nova-senha');}else{if(ret?.erro)message('O link de e-mail não pôde ser validado. Solicite um novo.');await start();}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

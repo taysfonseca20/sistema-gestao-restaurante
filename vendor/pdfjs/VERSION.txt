@@ -1,0 +1,1 @@
+PDF.js 5.6.205 — Apache-2.0. Distribuição oficial pdfjs-dist (legacy, compatibilidade ampliada). Usado localmente somente para extração de texto de PDF. Sem processamento de scripts, formulários ou links.

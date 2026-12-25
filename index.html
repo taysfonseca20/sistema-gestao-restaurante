@@ -1,28 +1,29 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f4d3a">
-  <meta name="description" content="Gestão financeira do restaurante (uso privado)">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>Gestão Restaurante</title>
-  <link rel="stylesheet" href="css/temas.css">
-  <link rel="stylesheet" href="css/app.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3c5148">
+<meta name="description" content="Gestão financeira para negócios de alimentação">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://chelmxnviatuagfteupb.supabase.co; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Gestão Restaurante</title>
+<link rel="stylesheet" href="css/temas.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <header class="topo"><strong id="titulo">Gestão Restaurante</strong></header>
-  <main id="app" aria-live="polite"></main>
-  <div id="aviso" class="aviso" role="status" hidden></div>
-  <nav class="barra" aria-label="Navegação principal">
-    <a href="#/inicio" data-rota="inicio">Início</a>
-    <a href="#/caixa" data-rota="caixa">Caixa</a>
-    <a href="#/registrar" data-rota="registrar" class="destaque">Registrar</a>
-    <a href="#/financeiro" data-rota="financeiro">Financeiro</a>
-    <a href="#/mais" data-rota="mais">Mais</a>
-  </nav>
-  <script type="module" src="js/app.js"></script>
+<div id="shell">
+<aside id="lateral" aria-label="Menu principal" hidden></aside>
+<section id="workspace">
+<header class="topo"><div id="cabecalho"></div><span id="statusNuvem"></span></header>
+<main id="app"></main>
+</section>
+</div>
+<div id="aviso" role="status" aria-live="polite" hidden></div>
+<nav id="mobile" class="barra" aria-label="Navegação principal" hidden></nav>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
