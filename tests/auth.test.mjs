@@ -106,3 +106,20 @@ test('listarEmpresas sem sessão não consulta nada', async () => {
   assert.equal(r.ok, false);
   assert.deepEqual(r.lista, []);
 });
+
+test('sessão autenticada com e-mail confirmado não precisa de segundo fator',async()=>{
+  respostaSimulada={status:200,corpo:{id:'u1',email_confirmed_at:'2026-12-25T12:00:00Z',is_anonymous:false,factors:[]}};
+  assert.deepEqual(await auth.verificarSessao({user_id:'u1',access_token:'teste'}),{ok:true});
+});
+test('e-mail não confirmado e usuário anônimo são recusados',async()=>{
+  respostaSimulada={status:200,corpo:{id:'u1',email_confirmed_at:null}};
+  assert.equal((await auth.verificarSessao({user_id:'u1',access_token:'teste'})).relogin,true);
+  respostaSimulada={status:200,corpo:{id:'u1',email_confirmed_at:'2026-12-25',is_anonymous:true}};
+  assert.equal((await auth.verificarSessao({user_id:'u1',access_token:'teste'})).ok,false);
+});
+test('sessão revogada ou token com usuário diferente não libera o cadastro',async()=>{
+  respostaSimulada={status:401,corpo:{}};
+  assert.equal((await auth.verificarSessao({user_id:'u1',access_token:'teste'})).relogin,true);
+  respostaSimulada={status:200,corpo:{id:'u2',email_confirmed_at:'2026-12-25'}};
+  assert.equal((await auth.verificarSessao({user_id:'u1',access_token:'teste'})).ok,false);
+});

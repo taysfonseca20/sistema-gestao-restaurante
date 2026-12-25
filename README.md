@@ -1,5 +1,8 @@
 # Gestão Restaurante (provisório) — uso privado
 
+> Atualização 25/12/2026 — versão 20261225-4: acesso por e-mail confirmado e senha, sem aplicativo autenticador obrigatório. O cadastro seguro e o isolamento por empresa já foram implantados. As seções abaixo registram etapas anteriores; consulte docs/REQUISITOS_E_METODO.md para os requisitos atuais.
+
+
 PWA de gestão financeira para restaurantes. Primeiro caso: Mundo dos Sabores.
 Base: projeto educacional `Sistema-financeiro-restaurante` (ver `legacy/`, mantido como referência).
 

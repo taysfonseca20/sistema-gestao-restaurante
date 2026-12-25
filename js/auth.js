@@ -2,7 +2,7 @@
 // Somente a chave PÚBLICA (publishable) fica no frontend. Nunca colocar chave secreta aqui.
 // Nunca registrar senhas, tokens ou códigos em console/log.
 
-import { SUPABASE_URL as URL_PROJETO, SUPABASE_PUBLISHABLE_KEY as CHAVE_PUBLICA, configurado } from './config.js?v=20261225-3';
+import { SUPABASE_URL as URL_PROJETO, SUPABASE_PUBLISHABLE_KEY as CHAVE_PUBLICA, configurado } from './config.js?v=20261225-4';
 const CHAVE_SESSAO = 'gestao-restaurante:sessao';
 const MARGEM_RENOVACAO_MS = 60_000;
 
@@ -158,31 +158,13 @@ export async function listarEmpresas() {
 // A sessão permanece apenas na aba. Elimina a cópia persistente da versão antiga,
 // sem remover cadastros históricos armazenados localmente.
 try { localStorage.removeItem(CHAVE_SESSAO); } catch {}
-export function nivelSessao(s) {
-  try {const p=s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(atob(p)).aal || 'aal1';} catch {return 'aal1';}
-}
-export async function fatoresMfa() {
-  const s=await sessaoAtual(); if(!s) throw new Error('Entre novamente.');
+
+// Confirma o usuário no serviço de Auth antes de carregar o cadastro.
+export async function verificarSessao(s) {
+  if(!s?.access_token || !s.user_id) return {ok:false,relogin:true,mensagem:'Entre novamente para continuar.'};
   const r=await chamar('/auth/v1/user',{metodo:'GET',token:s.access_token});
-  if(!r.ok) throw new Error('Não foi possível verificar a sessão.');
-  if(!r.dados?.email_confirmed_at) throw new Error('Confirme seu e-mail antes de continuar.');
-  return (r.dados.factors||[]).filter(f=>f.factor_type==='totp'&&f.status==='verified');
-}
-export async function iniciarMfa() {
-  const s=await sessaoAtual(); if(!s) throw new Error('Entre novamente.');
-  const r=await chamar('/auth/v1/factors',{token:s.access_token,corpo:{factor_type:'totp',friendly_name:'Gestão restaurante'}});
-  if(!r.ok||!r.dados?.id||!r.dados.totp?.secret) throw new Error('Não foi possível iniciar a proteção. Tente novamente.');
-  return {id:r.dados.id,secret:r.dados.totp.secret};
-}
-export async function validarMfa(id,codigo) {
-  if(!/^\d{6}$/.test(codigo)) throw new Error('Informe os seis números do aplicativo autenticador.');
-  const s=await sessaoAtual(); if(!s) throw new Error('Entre novamente.');
-  const base='/auth/v1/factors/'+encodeURIComponent(id);
-  const c=await chamar(base+'/challenge',{token:s.access_token});
-  if(!c.ok||!c.dados?.id) throw new Error('Não foi possível solicitar a verificação.');
-  const v=await chamar(base+'/verify',{token:s.access_token,corpo:{challenge_id:c.dados.id,code:codigo}});
-  if(!v.ok||!v.dados?.access_token) throw new Error('Código inválido ou expirado. Tente novamente.');
-  const nova=gravarSessao(v.dados);
-  if(nivelSessao(nova)!=='aal2') {limparSessao();throw new Error('Não foi possível confirmar a proteção. Entre novamente.');}
-  return nova;
+  if(!r.ok) return {ok:false,relogin:r.status===401||r.status===403,mensagem:mensagemErro(r.status)||'Não foi possível confirmar sua sessão. Entre novamente ou tente mais tarde.'};
+  if(r.dados?.id!==s.user_id || r.dados?.is_anonymous===true) return {ok:false,relogin:true,mensagem:'Entre novamente para continuar.'};
+  if(!r.dados?.email_confirmed_at) return {ok:false,relogin:true,mensagem:'Confirme seu e-mail antes de continuar.'};
+  return {ok:true};
 }

@@ -1,4 +1,7 @@
 # Gestão Restaurante — atualização candidata 0.2.0
+
+> Registro histórico da versão candidata 0.2.0, não instruções atuais. Em 25/12/2026 (versão 20261225-4), a obrigatoriedade de TOTP foi removida do aplicativo e do banco; a confirmação de e-mail, as permissões e o isolamento continuam.
+
 **Não publicar nem alimentar com dados reais antes dos testes de integração.**
 Base remota inspecionada: main, commit da905462368d929fbfd58422ab0993d0b000f934.
 Este arquivo ZIP é uma atualização incremental, não um repositório autônomo. Preserve todos os demais arquivos da base original.

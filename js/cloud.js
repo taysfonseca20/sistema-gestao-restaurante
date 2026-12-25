@@ -1,5 +1,5 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261225-3';
-import { sessaoAtual } from './auth.js?v=20261225-3';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261225-4';
+import { sessaoAtual } from './auth.js?v=20261225-4';
 export const colecoes = ['pontos','produtos','operadoras','beneficios','equipamentos','fornecedores','contas','condicoes','setores','preparacao'];
 export const vazio = () => ({versao:2,empresa:{},...Object.fromEntries(colecoes.map(k=>[k,[]]))});
 export function normalizar(d) {
@@ -16,7 +16,7 @@ async function api(path, options={}) {
   let r;
   try { r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...options,cache:'no-store',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',...(options.headers||{})}}); }
   catch {throw new Error('Sem conexão. Nenhum dado foi salvo. Tente novamente.');}
-  if(!r.ok) throw new Error(r.status===401||r.status===403?'Acesso não autorizado. Entre novamente e confira a verificação em duas etapas.':'Não foi possível consultar ou salvar. Tente novamente.');
+  if(!r.ok) throw new Error(r.status===401||r.status===403?'Acesso não autorizado. Entre novamente e confira as permissões da sua conta.':'Não foi possível consultar ou salvar. Tente novamente.');
   return r.json();
 }
 export async function carregarCadastro(id) {
