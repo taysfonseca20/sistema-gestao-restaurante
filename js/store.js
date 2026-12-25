@@ -1,7 +1,9 @@
 // Persistência local (localStorage) com versão de esquema.
 // Limitação: dados ficam neste navegador/aparelho. Ainda não há login nem sincronização.
 
-const CHAVE = 'gestao-restaurante:v1';
+const CHAVE = 'gestao-restaurante:v2';
+// Versão anterior (v1) continha dados de teste do primeiro protótipo: não é mais lida nem usada.
+try { localStorage.removeItem('gestao-restaurante:v1'); } catch { /* sem armazenamento */ }
 
 export const STATUS = {
   confirmado: 'Confirmado',

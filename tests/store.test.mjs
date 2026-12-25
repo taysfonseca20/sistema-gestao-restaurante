@@ -9,7 +9,7 @@ globalThis.localStorage = {
 };
 
 const store = await import('../js/store.js');
-const CHAVE = 'gestao-restaurante:v1';
+const CHAVE = 'gestao-restaurante:v2';
 
 test('estabelecimento novo começa vazio, sem dados de cliente no código', () => {
   const d = store.carregar();
