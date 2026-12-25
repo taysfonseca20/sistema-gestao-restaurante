@@ -19,11 +19,12 @@ const PARES = [
   ['texto-suave', 'fundo', 4.5], ['marca-texto', 'marca', 4.5], ['marca', 'superficie', 4.5],
   ['alerta-texto', 'alerta-fundo', 4.5], ['ok-texto', 'ok-fundo', 4.5], ['texto', 'alerta-fundo', 4.5],
   ['foco', 'superficie', 3],
+  ['titulo','superficie',4.5], ['titulo','fundo',4.5], ['nav-ativo-texto','nav-ativo',4.5],
 ];
 
-test('os seis temas existem no CSS e na lista de temas', () => {
+test('os sete temas existem no CSS e na lista de temas', () => {
   for (const t of TEMAS) assert.ok(blocos[t.id], `tema ${t.id} sem tokens`);
-  assert.equal(TEMAS.length, 6);
+  assert.equal(TEMAS.length, 7);
 });
 
 for (const [id, t] of Object.entries(blocos)) {

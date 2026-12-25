@@ -1,15 +1,16 @@
-// Sistema de temas: 6 temas por tokens CSS, escolha por usuário (neste aparelho) e cor institucional por estabelecimento.
+// Sistema de temas: 7 temas por tokens CSS, escolha por usuário (neste aparelho) e cor institucional por estabelecimento.
 
 export const TEMAS = [
-  { id: 'rose', nome: 'Rosé', descricao: 'feminino e sofisticado' },
-  { id: 'botanico', nome: 'Botânico', descricao: 'verde natural' },
-  { id: 'lavanda', nome: 'Lavanda', descricao: 'feminino e contemporâneo' },
-  { id: 'minimalista', nome: 'Minimalista', descricao: 'neutro' },
-  { id: 'executivo', nome: 'Executivo', descricao: 'azul profissional' },
-  { id: 'dark', nome: 'Dark', descricao: 'modo escuro' },
+  { id: 'acolhedor', nome: 'Aconchego', descricao: 'creme e vinho-ameixa', amostra: '#741b35' },
+  { id: 'rose', nome: 'Rosé', descricao: 'feminino e sofisticado', amostra: '#9d3c5c' },
+  { id: 'botanico', nome: 'Botânico', descricao: 'verde natural', amostra: '#2f6b3d' },
+  { id: 'lavanda', nome: 'Lavanda', descricao: 'feminino e contemporâneo', amostra: '#6a4fa3' },
+  { id: 'minimalista', nome: 'Minimalista', descricao: 'neutro', amostra: '#3a3a37' },
+  { id: 'executivo', nome: 'Executivo', descricao: 'azul profissional', amostra: '#1d4f91' },
+  { id: 'dark', nome: 'Dark', descricao: 'modo escuro', amostra: '#20262c' },
 ];
 
-export const TEMA_PADRAO = 'minimalista';
+export const TEMA_PADRAO = 'acolhedor';
 const chaveTema = (uid) => `gestao-restaurante:tema:${uid || 'local'}`;
 
 export function temaDoUsuario(uid) {

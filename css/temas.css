@@ -1,41 +1,51 @@
-/* Tokens de tema. Todo componente usa apenas estes tokens, nunca cores fixas.
-   Base (Minimalista) em :root. Demais temas por atributo no elemento <html>. */
+/* Paletas desacopladas da interface. A identidade da empresa pode substituir
+   somente a cor de ação; todas as superfícies e estados conservam contraste. */
 :root {
-  --fundo: #fafafa;
-  --superficie: #ffffff;
-  --texto: #1a1a1a;
-  --texto-suave: #555555;
-  --marca: #333333;
-  --marca-texto: #ffffff;
-  --borda: #dcdcdc;
-  --alerta-texto: #7a4a00;
-  --alerta-fundo: #fdf0d9;
-  --ok-texto: #1d6b3a;
-  --ok-fundo: #dcf1e3;
-  --foco: #1a1a1a;
+  --fundo: #f5f4f0; --superficie: #ffffff; --texto: #272828; --texto-suave: #625f5a;
+  --marca: #3a3a37; --marca-texto: #ffffff; --borda: #dedbd4;
+  --alerta-texto: #80500a; --alerta-fundo: #fff0d9; --ok-texto: #236343; --ok-fundo: #e4f1e7;
+  --foco: #3a3a37; --titulo: #292a28; --tom: #eeeae2; --decor: #a8947c;
+  --nav-texto: #ffffff; --nav-ativo: #eee8df; --nav-ativo-texto: #292a28;
+}
+html[data-tema="acolhedor"] {
+  --fundo: #fbf4ec; --superficie: #fffaf5; --texto: #322722; --texto-suave: #68564e;
+  --marca: #741b35; --marca-texto: #ffffff; --borda: #e6d3c5;
+  --alerta-texto: #80500a; --alerta-fundo: #fff0d9; --ok-texto: #236343; --ok-fundo: #e4f1e7;
+  --foco: #741b35; --titulo: #651b30; --tom: #f6e5d9; --decor: #b86f51;
+  --nav-texto: #fff8f1; --nav-ativo: #f4d5be; --nav-ativo-texto: #651b30;
 }
 html[data-tema="rose"] {
-  --fundo: #fdf6f7; --superficie: #ffffff; --texto: #3b2a2f; --texto-suave: #6b5459;
+  --fundo: #fdf3f6; --superficie: #fffafb; --texto: #352830; --texto-suave: #68535b;
   --marca: #9d3c5c; --marca-texto: #ffffff; --borda: #e8d5da;
-  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #9d3c5c;
+  --alerta-texto: #80500a; --alerta-fundo: #fff0d9; --ok-texto: #236343; --ok-fundo: #e4f1e7;
+  --foco: #9d3c5c; --titulo: #773149; --tom: #f5dfe7; --decor: #c98f94;
+  --nav-texto: #fffafc; --nav-ativo: #f8dfe8; --nav-ativo-texto: #66243e;
 }
 html[data-tema="botanico"] {
-  --fundo: #f4f7f2; --superficie: #ffffff; --texto: #1d2b1f; --texto-suave: #4f5f50;
+  --fundo: #f3f5ef; --superficie: #fcfdf9; --texto: #263326; --texto-suave: #4f5f50;
   --marca: #2f6b3d; --marca-texto: #ffffff; --borda: #d3dfd0;
-  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #2f6b3d;
+  --alerta-texto: #80500a; --alerta-fundo: #fff0d9; --ok-texto: #236343; --ok-fundo: #e4f1e7;
+  --foco: #2f6b3d; --titulo: #34563c; --tom: #e4ebdd; --decor: #8f9c74;
+  --nav-texto: #fffdf8; --nav-ativo: #e0ead9; --nav-ativo-texto: #28442d;
 }
 html[data-tema="lavanda"] {
-  --fundo: #f7f5fc; --superficie: #ffffff; --texto: #2a2438; --texto-suave: #5d5573;
+  --fundo: #f7f4fb; --superficie: #fefcff; --texto: #2a2438; --texto-suave: #5d5573;
   --marca: #6a4fa3; --marca-texto: #ffffff; --borda: #ddd6ea;
-  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #6a4fa3;
+  --alerta-texto: #80500a; --alerta-fundo: #fff0d9; --ok-texto: #236343; --ok-fundo: #e4f1e7;
+  --foco: #6a4fa3; --titulo: #584184; --tom: #eae2f4; --decor: #aa8bc5;
+  --nav-texto: #fdf9ff; --nav-ativo: #eee4fa; --nav-ativo-texto: #483176;
 }
 html[data-tema="executivo"] {
-  --fundo: #f3f6fa; --superficie: #ffffff; --texto: #1b2a3a; --texto-suave: #4a5a6b;
+  --fundo: #f0f4f9; --superficie: #ffffff; --texto: #1b2a3a; --texto-suave: #4a5a6b;
   --marca: #1d4f91; --marca-texto: #ffffff; --borda: #d5dee9;
-  --alerta-texto: #7a4a00; --alerta-fundo: #fdf0d9; --ok-texto: #1d6b3a; --ok-fundo: #dcf1e3; --foco: #1d4f91;
+  --alerta-texto: #80500a; --alerta-fundo: #fff0d9; --ok-texto: #236343; --ok-fundo: #e4f1e7;
+  --foco: #1d4f91; --titulo: #24466e; --tom: #dfe9f5; --decor: #7090af;
+  --nav-texto: #f8fbff; --nav-ativo: #dce9fa; --nav-ativo-texto: #25466e;
 }
 html[data-tema="dark"] {
-  --fundo: #121416; --superficie: #1c2024; --texto: #eef1f4; --texto-suave: #b5bec8;
-  --marca: #6aa9ff; --marca-texto: #0b1a2e; --borda: #30363d;
-  --alerta-texto: #ffd27a; --alerta-fundo: #3a2c10; --ok-texto: #8be0a8; --ok-fundo: #15331f; --foco: #6aa9ff;
+  --fundo: #15191d; --superficie: #20262c; --texto: #eef1f4; --texto-suave: #b9c3cd;
+  --marca: #9cc4ff; --marca-texto: #142033; --borda: #3c4651;
+  --alerta-texto: #ffd27a; --alerta-fundo: #3a2c10; --ok-texto: #8be0a8; --ok-fundo: #15331f;
+  --foco: #9cc4ff; --titulo: #dde9fa; --tom: #2a3543; --decor: #5875a0;
+  --nav-texto: #eef4ff; --nav-ativo: #b6d3fc; --nav-ativo-texto: #142033;
 }
