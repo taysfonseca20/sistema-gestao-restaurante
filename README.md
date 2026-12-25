@@ -36,3 +36,23 @@ Para instalar no celular, a versão precisa estar em HTTPS (por exemplo, em hosp
 - Valor ausente é diferente de zero.
 - Margem: preço = custo + custo × margem(%) ÷ 100, igual à base original.
 - Nenhum dado real deve ser publicado em ambiente aberto.
+
+## Roteiro (decisões consolidadas)
+
+Ordem de construção. Cada etapa só avança após validação da proprietária.
+
+1. **Conferência:** tela de revisão com confirmação em grupo (etapa atual).
+2. **Leitura por regras** para planilhas (Excel, CSV) e textos (TXT), sem inteligência artificial.
+3. **Modelos prontos** para baixar e preencher (cadastros: produtos, preços, fornecedores, pontos de venda).
+4. **Word (DOCX)** pela leitura por regras; **PDF** pelo Google Document AI, somente após aprovação e avaliação de privacidade.
+
+Próximos blocos, só após autorização (não implementados):
+- Fechamento diário com foto do relatório final do restaurante (sem dados de cartão).
+- Notas e comprovantes de compra: leitura da foto, ocultação de CPF, transformação em despesas.
+- Resultado do período = receitas (relatórios finais) − despesas (compras). Não substitui contabilidade.
+- Controle de estoque e análise de custos e preços: fora desta etapa.
+
+Restrições registradas:
+- Sessão de login guardada no navegador: limitação da hospedagem atual (GitHub Pages).
+- Nenhum dado real de cliente neste repositório.
+- Ilustrações de pratos: biblioteca própria, sem fotos de terceiros nem geração paga.
