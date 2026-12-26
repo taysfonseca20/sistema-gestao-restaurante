@@ -1,5 +1,5 @@
-import {lerEstrutura} from './importar.js?v=20261226-2a';
-import {centavos,norm,modulo} from './fechamento.js?v=20261226-2a';
+import {lerEstrutura} from './importar.js?v=20261226-2b';
+import {centavos,norm,modulo} from './fechamento.js?v=20261226-2b';
 const max=10*1024*1024, limit=12_000_000;
 const fmt=x=>String(x??'').trim().slice(0,200);
 const iso=x=>{let m=String(x).match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);return m?m[3]+'-'+m[2]+'-'+m[1]:/^\d{4}-\d{2}-\d{2}$/.test(x)?x:null};
@@ -51,12 +51,14 @@ async function pdf(bytes,progress,signal){
  for(let i=1;i<=doc.numPages;i++){if(signal?.aborted)throw Error('Leitura cancelada.');let p=await doc.getPage(i),content=await p.getTextContent(),rows=[];for(const t of content.items){if(!t.str?.trim())continue;let y=t.transform[5],r=rows.find(s=>Math.abs(s.y-y)<2);if(!r){r={y,items:[]};rows.push(r)}r.items.push(t)}let extracted=rows.sort((a,b)=>b.y-a.y).map(r=>r.items.sort((a,b)=>a.transform[4]-b.transform[4]).map(m=>m.str).join(' '));
  if(extracted.join('').trim().length>=15)lines.push(...extracted);else{const v=p.getViewport({scale:1}),vp=p.getViewport({scale:Math.min(2,2000/Math.max(v.width,v.height))}),cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);await p.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;let rec=await ocr(await new Promise(resolve=>cv.toBlob(resolve,'image/png')),progress,signal);lines.push(...rec.lines);confidence=confidence===null?rec.confidence:Math.min(confidence,rec.confidence)}p.cleanup();
  }return {lines,confidence}}finally{await task.destroy()}}
-export async function lerComprovante(file,progress,signal){
+export async function lerDocumentoBruto(file,progress,signal){
  if(!file.size||file.size>max)throw Error('Arquivo vazio ou acima de 10 MB.');
  const ext=file.name.split('.').pop().toLowerCase();const bytes=new Uint8Array(await file.arrayBuffer());const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');let parsed,kind;
  if(['png','jpg','jpeg'].includes(ext)){kind='imagem';parsed=await image(file,bytes,progress,signal)}
  else if(ext==='pdf'){kind='pdf';if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('PDF inválido.');parsed=await pdf(bytes,progress,signal)}
  else if(['docx','xlsx','csv','txt'].includes(ext)){kind=ext;parsed=await lerEstrutura(file)}
  else throw Error('Use JPG, PNG, PDF, DOCX, XLSX, CSV ou TXT.');
- return {hash,tipo:kind,referencia:'',candidatos:extrairCandidatos(parsed),confidence:parsed.confidence??null}
+ return {hash,tipo:kind,parsed,confidence:parsed.confidence??null}
 }
+
+export async function lerComprovante(file,progress,signal){const r=await lerDocumentoBruto(file,progress,signal);return {hash:r.hash,tipo:r.tipo,referencia:'',candidatos:extrairCandidatos(r.parsed),confidence:r.confidence}}
