@@ -35,7 +35,8 @@ export function extrairCandidatos({tables=[],lines=[],confidence=null}){
 }
 async function ocr(blob,onProgress,signal){
  if(signal?.aborted)throw Error('Leitura cancelada.');
- const {createWorker}=await import('../vendor/ocr/tesseract.esm.min.js');
+ const {default: Tesseract}=await import('../vendor/ocr/tesseract.esm.min.js');
+ const {createWorker}=Tesseract;
  const base=new URL('../vendor/ocr/',import.meta.url).href;
  let w,expired=false,timer,abort;
  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;w?.terminate();reject(Error('Tempo limite de leitura; preencha manualmente.'))},60000);abort=()=>{expired=true;w?.terminate();reject(Error('Leitura cancelada.'))};signal?.addEventListener('abort',abort,{once:true})});
