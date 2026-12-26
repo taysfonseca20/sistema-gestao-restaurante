@@ -47,3 +47,11 @@ body='''</style></head><body><div id="shell"><aside id="lateral"><div class="dem
 html=header+css+body+bound+script+'</script></body></html>'
 (out/'Previa_Funcional_Gestao_Restaurante_Fase_2A.html').write_text(html)
 (out/'preview-check.mjs').write_text(bound+script)
+
+# Hosted preview for browser tests on a local origin, with the real OCR module.
+hosted_script=script.replace("const {catalogo,dataDemo,mockApi}=fixture;","")
+hosted_script="import {criarFechamentoUI} from '../js/fechamento-ui.js';\nimport {catalogo,dataDemo,mockApi} from '../tests/fixtures/fechamento-demo.mjs';\nconst uiLib={criarFechamentoUI};\n"+hosted_script
+(root/'preview/hosted.mjs').write_text(hosted_script)
+hosted_header=header.replace("script-src 'unsafe-inline'","script-src 'self' 'wasm-unsafe-eval'").replace("connect-src 'none'","connect-src 'self'; worker-src 'self' blob:").replace("default-src 'none'","default-src 'self'")
+hosted_body=body.replace("OCR automático e PDF exigem a versão hospedada.","OCR e importação são locais; nenhum dado real é utilizado.").replace('<script type="module">','<script type="module" src="./hosted.mjs">')
+(root/'preview/hosted.html').write_text(hosted_header+css+hosted_body+'</script></body></html>')

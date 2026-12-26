@@ -20,3 +20,14 @@ test('compra paga por Pix não é venda',()=>{let r=extrairCandidatos({lines:['N
 test('imagem sem valor legível requer preenchimento',()=>{let r=extrairCandidatos({lines:['Crédito ???']});assert.equal(r[0].valor,null)});
 test('CSV neutraliza fórmulas',()=>assert.equal(csvSeguro('=HYPERLINK("https://exemplo")'),'"\'=HYPERLINK(""https://exemplo"")"'));
 test('adaptador fictício conserva dados e trata revisão simultânea',async()=>{let api=mockApi(),f=await api.carregarFechamento('demo','p0',dataDemo);let r=await api.salvarFechamento('demo',f,'reabrir','Conferência');assert.equal(r.revisao,2);await assert.rejects(api.salvarFechamento('demo',f),/Revisão divergente/)});
+
+test('fixture canônica: cada ponto tem a taxa, custo e resultado aprovados',()=>{
+ const esperado=[[70000,1663,68337,23925,44412,22000,12000,10000,34550,11787],[68000,1631,66369,19905,46464,19500,11500,8000,34600,12269],[40000,614,39386,19940,19446,13500,8500,5000,19600,6286]];
+ for(const [i,f] of fechamentos.entries()){const s=calcular(f);assert.deepEqual(['bruto','taxas','liquido','recebido','aReceber','despesas','pagas','pendentes','custos','resultadoParcial'].map(k=>s[k]),esperado[i]);}
+ assert.deepEqual(fechamentos[0].vendas.map(x=>x.taxa),[558,210,75,0,270,550]);
+ assert.deepEqual(fechamentos[1].vendas.map(x=>x.taxa),[912,304,95,0,320]);
+ assert.deepEqual(fechamentos[2].vendas.map(x=>x.taxa),[429,125,60,0]);
+});
+test('despesa adicional de R$ 100 na Praça deixa resultado parcial negativo',()=>{const f=structuredClone(fechamentos[2]);f.despesas.push({valor:10000,pago:0,natureza:'direta'});assert.equal(calcular(f).resultadoParcial,-3714)});
+
+test('relatório multiponto preserva o contexto de terminal e ponto de cada linha',()=>{let r=extrairCandidatos({lines:['Relatório de vendas','Data: 18/12/2026','Ponto: Unidade Centro','Terminal: CENTRO-01','Crédito R$ 180,00','Total R$ 180,00','Ponto: Unidade Jardim','Terminal: JARDIM-01','Débito R$ 160,00','Total R$ 160,00']});assert.deepEqual(r.map(x=>[x.ponto,x.equipamento,x.valor]),[['Unidade Centro','CENTRO-01',18000],['Unidade Jardim','JARDIM-01',16000]]);assert.equal(r[0].data,'2026-12-18');assert.notEqual(r[0].key,r[1].key)});

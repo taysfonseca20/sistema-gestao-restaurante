@@ -1,0 +1,59 @@
+name: Homologação isolada Fase 2A
+on:
+  push:
+    branches: [fase-2a-fechamento-diario]
+    paths:
+      - 'js/**'
+      - 'css/**'
+      - 'tests/**'
+      - 'supabase/**'
+      - 'preview/**'
+      - '.github/workflows/homologacao-fase2a.yml'
+permissions:
+  contents: read
+concurrency:
+  group: homologacao-fase2a
+  cancel-in-progress: true
+jobs:
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m pip install reportlab==4.4.4 python-docx==1.2.0 openpyxl==3.1.5 Pillow==11.3.0
+          sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+          python3 tests/scripts/gerar-comprovantes.py
+          python3 preview/build-demo.py
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/homologacao-http.log 2>&1 &
+          node tests/browser/homologacao.mjs
+  banco-isolado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.79.0'
+      - name: Inicializar Supabase descartável (sem link externo)
+        run: |
+          supabase --version
+          supabase init
+          cp tests/scripts/base-isolada.sql supabase/migrations/20261225000000_base_isolada.sql
+          supabase start
+      - name: Testar RPC, RLS, dados fictícios e recuperação
+        run: |
+          node tests/scripts/gerar-teste-sql.mjs > /tmp/fechamentos-teste.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -f /tmp/fechamentos-teste.sql
+          supabase db lint --local --level warning
+      - if: always()
+        run: supabase stop --no-backup

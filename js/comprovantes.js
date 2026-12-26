@@ -13,17 +13,23 @@ export function extrairCandidatos({tables=[],lines=[],confidence=null}){
   else if(description>=0&&valor>=0&&mod>=0){for(const r of t.rows.slice(1)){if(!fmt(r[description]))continue;out.push({key:'t'+(++lineId),kind:'despesa',ponto:fmt(r[p]),descricao:fmt(r[description]),modalidade:fmt(r[mod]),valor:money(r[valor]),situacao:fmt(r[pay]),data:iso(r[dt]||''),referencia:fmt(r[ref]),confianca:confidence,origem:t.label});}}
  }
  if(out.length)return out;
- const text=lines.join('\n'),point=text.match(/(?:ponto|unidade)\s*:\s*([^\n]+)/i)?.[1]||'',equipment=text.match(/(?:terminal|maquininha|equipamento)\s*:\s*([^\n]+)/i)?.[1]||'',date=iso(text),reference=text.match(/(?:documento|n[úu]mero|controle|refer[eê]ncia)\s*:\s*([^\n]+)/i)?.[1]||'';
+ const text=lines.join('\n');
+ let point='',equipment='',date=null,reference='';
  const amounts=/\b(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\b/g;
  const isExpense=/\b(nota|recibo|fornecedor|despesa)\b/i.test(text)&&!/relat[oó]rio de vendas|resumo de vendas/i.test(text);
- for(const line of lines){
+ for(const [idx,line] of lines.entries()){
+  let m=line.match(/^\s*(?:ponto|unidade)\s*:\s*(.+)/i);if(m){point=fmt(m[1]);equipment='';continue}
+  m=line.match(/^\s*(?:terminal|maquininha|equipamento)\s*:\s*(.+)/i);if(m){equipment=fmt(m[1]);continue}
+  m=line.match(/^\s*data\s*:\s*(.+)/i);if(m){date=iso(m[1]);continue}
+  m=line.match(/^\s*(?:documento|n[úu]mero|controle|refer[eê]ncia)\s*:\s*(.+)/i);if(m){reference=fmt(m[1]);continue}
   const s=norm(line);if(!s||/^total|^subtotal|taxa|liquido|recebido|desconto|troco|vencimento/.test(s))continue;
   let mod=s.match(/^(credito|debito|pix|dinheiro|vale card|valecard|vale shopping|ticket vr|ticket va|vale alimentacao|vale refeicao|alelo(?: refeicao| alimentacao)?|beneficio)\b/);
-  if(!mod||isExpense)continue;const values=[...line.matchAll(amounts)];out.push({key:'l'+(++lineId),kind:'venda',ponto:fmt(point),equipamento:fmt(equipment),modalidade:fmt(mod[0]),valor:values.length===1?money(values[0][1]):null,data:date,referencia:fmt(reference),confianca:confidence,origem:fmt(line)});
+  if(!mod||isExpense)continue;
+  const values=[...line.matchAll(amounts)];out.push({key:'l'+(idx+1),kind:'venda',ponto:fmt(point),equipamento:fmt(equipment),modalidade:fmt(mod[0]),valor:values.length===1?money(values[0][1]):null,data:date,referencia:fmt(reference),confianca:confidence,origem:fmt(line)});
  }
  if(isExpense&&!out.length){const totals=lines.filter(l=>/^\s*(?:valor\s+)?total\b/i.test(l)).flatMap(l=>[...l.matchAll(amounts)].map(m=>money(m[1])));out.push({key:'l1',kind:'despesa',ponto:fmt(point),descricao:fmt(text.match(/(?:fornecedor|descri[cç][aã]o)\s*:\s*([^\n]+)/i)?.[1]||''),valor:totals.length===1?totals[0]:null,data:date,referencia:fmt(reference),confianca:confidence,origem:'Total impresso'});}
  const totals=lines.filter(l=>/^\s*(?:valor\s+)?total\b/i.test(l)).flatMap(l=>[...l.matchAll(amounts)].map(m=>money(m[1])));
- if(out.length&&totals.length===1)for(const o of out)o.totalImpresso=totals[0];
+ if(out.length&&totals.length===1&&new Set(out.map(x=>x.ponto)).size===1&&new Set(out.map(x=>x.equipamento)).size===1)for(const o of out)o.totalImpresso=totals[0];
  if(!out.length)out.push({key:'manual',kind:'venda',ponto:fmt(point),equipamento:fmt(equipment),modalidade:'',valor:null,data:date,referencia:fmt(reference),confianca:confidence,origem:'Nenhum valor reconhecido. Preencha manualmente.'});
  return out;
 }
