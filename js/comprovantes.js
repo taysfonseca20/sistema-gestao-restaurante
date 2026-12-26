@@ -29,7 +29,7 @@ export function extrairCandidatos({tables=[],lines=[],confidence=null}){
  }
  if(isExpense&&!out.length){const totals=lines.filter(l=>/^\s*(?:valor\s+)?total\b/i.test(l)).flatMap(l=>[...l.matchAll(amounts)].map(m=>money(m[1])));out.push({key:'l1',kind:'despesa',ponto:fmt(point),descricao:fmt(text.match(/(?:fornecedor|descri[cç][aã]o)\s*:\s*([^\n]+)/i)?.[1]||''),valor:totals.length===1?totals[0]:null,data:date,referencia:fmt(reference),confianca:confidence,origem:'Total impresso'});}
  const totals=lines.filter(l=>/^\s*(?:valor\s+)?total\b/i.test(l)).flatMap(l=>[...l.matchAll(amounts)].map(m=>money(m[1])));
- if(out.length&&totals.length===1&&new Set(out.map(x=>x.ponto)).size===1&&new Set(out.map(x=>x.equipamento)).size===1)for(const o of out)o.totalImpresso=totals[0];
+ if(out.length&&totals.length===1&&new Set(out.map(x=>x.ponto)).size===1&&new Set(out.map(x=>x.equipamento)).size===1){const known=out.every(x=>Number.isSafeInteger(x.valor));const sum=known?out.reduce((n,x)=>n+x.valor,0):null;for(const o of out){o.totalImpresso=totals[0];o.totalDivergente=known&&sum!==totals[0];}}
  if(!out.length)out.push({key:'manual',kind:'venda',ponto:fmt(point),equipamento:fmt(equipment),modalidade:'',valor:null,data:date,referencia:fmt(reference),confianca:confidence,origem:'Nenhum valor reconhecido. Preencha manualmente.'});
  return out;
 }
