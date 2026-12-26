@@ -1,5 +1,5 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=20261226-2a';
-import {sessaoAtual} from './auth.js?v=20261226-2a';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=20261226-2b';
+import {sessaoAtual} from './auth.js?v=20261226-2b';
 async function api(path,opt={}){
  const s=await sessaoAtual();if(!s)throw Error('Entre novamente.');
  let r;try{r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...opt,cache:'no-store',credentials:'omit',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',...(opt.headers||{})}})}catch{throw Error('Sem conexão. Não foi possível confirmar a gravação. Atualize antes de repetir.')}
