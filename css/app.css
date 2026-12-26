@@ -59,3 +59,17 @@ html[data-tema="dark"] .step-check{color:#142033}
 @media(max-width:550px){.fin-hero{display:grid;gap:13px}.fin-hero .btn{width:100%}.fin-context{gap:8px}.fin-context .field{min-width:0;max-width:none;flex:1}.fin-context .tag{margin:0}.fin-context .field input,.fin-context .field select{padding:8px;font-size:.88rem}.fin-capture{padding:16px;gap:12px}.fin-capture h2{font-size:1.4rem}.fin-capture .upload-mark{width:48px;height:48px}.fin-capture .upload-mark .icon{width:26px;height:26px}.fin-capture-buttons{grid-template-columns:1fr 1fr}.fin-capture-buttons>.fin-file:first-child{grid-column:1/-1}.fin-capture-buttons .btn{font-size:.82rem;padding:10px 6px;gap:6px}.fin-progress{padding:15px}.fin-progress h2{font-size:1.32rem}.fin-task .tag{font-size:.65rem}.fin-task small{font-size:.73rem}.fin-numbers{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fin-metric{padding:12px 10px}.fin-metric strong{font-size:1.42rem}.fin-metric small:first-child{font-size:.8rem}.fin-metric small:last-child{font-size:.72rem}.fin-point-grid{grid-template-columns:1fr}.fin-kv{font-size:.86rem}.fin-lower .actions .btn{width:100%}.fin-review .btn{width:100%}}
 
 .fin-point-card{display:grid;align-content:start;gap:5px;min-width:0}.fin-point-card .section-head{align-items:flex-start;margin-bottom:0;flex-wrap:wrap}.fin-point-card h3{font-size:1.21rem;margin:0}.fin-point-card .btn{margin-top:9px;justify-content:center}.fin-point-card .fin-kv{font-size:.82rem}.fin-point-card .tag{white-space:nowrap}.fin-point-card .notice{margin-top:8px}.fin-point-card .btn .icon{width:15px;height:15px}
+
+/* Fase 2B — mesmas cores, sem imagens de fundo ou bibliotecas adicionais. */
+.rotina-intro{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:linear-gradient(115deg,var(--tom),var(--fundo));border:1px solid var(--borda)}
+.rotina-intro h2{margin:0 0 .4rem}.rotina-intro p{margin:0;color:var(--texto-suave)}.rotina-intro .actions{flex-shrink:0}
+.rotina-nav{margin-top:.8rem}.rotina-nav button{white-space:normal;text-align:center}
+.rotina-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:.8rem}
+.rotina-card{display:flex;align-items:flex-start;flex-direction:column;text-align:left;gap:.5rem;cursor:pointer;font:inherit;color:var(--texto);min-height:112px}
+.rotina-card:focus-visible,.rotina-card:hover{outline:2px solid var(--marca);outline-offset:1px}
+.rotina-card-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--tom);color:var(--marca);font-weight:700}
+.rotina-card small{color:var(--texto-suave)}.rotina-line{border:1px solid var(--borda);border-radius:.85rem;padding:1rem;margin:.65rem 0;background:var(--painel);min-width:0}
+.rotina-fieldset{margin:0;padding:0;border:0;min-width:0}.rotina-detail{grid-column:1/-1}.rotina-detail summary{cursor:pointer;color:var(--marca);font-weight:600;padding:.4rem 0}
+.rotina-proof{max-height:360px;max-width:100%;object-fit:contain}.rotina-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:var(--fundo);padding:.8rem;font-size:.85rem}
+.rotina-alertas{padding-left:1.2rem;line-height:1.65}.rotina-line .field input,.rotina-line .field select{min-width:0;max-width:100%}
+@media(max-width:700px){.rotina-intro{align-items:stretch;flex-direction:column}.rotina-intro .actions{flex-wrap:wrap}.rotina-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.rotina-card{padding:.85rem;min-height:110px}.rotina-line{padding:.7rem}.rotina-nav{gap:.35rem}}
