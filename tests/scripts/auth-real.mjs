@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {catalogoRotina,nota} from '../fixtures/rotina-demo.mjs';
+const {API_URL:url,ANON_KEY:key,SERVICE_ROLE_KEY:service}=process.env;
+assert.ok(url&&key&&service&&/^http:\/\/(127\.0\.0\.1|localhost):/.test(url),'Somente Supabase descartável local');
+const call=(path,token,body,method='POST',headers={})=>fetch(url+path,{method,headers:{apikey:token===service?service:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
+async function data(r){if(!r.ok)throw Error('Requisição local falhou: '+r.status);return r.json()}
+const email='teste-auth-'+crypto.randomUUID()+'@example.invalid',password=crypto.randomUUID()+'A1!';
+await data(await call('/auth/v1/admin/users',service,{email,password,email_confirm:true}));
+const login=()=>call('/auth/v1/token?grant_type=password',key,{email,password}).then(data);
+const [a,b]=await Promise.all([login(),login()]);assert.ok(a.access_token&&b.access_token&&a.access_token!==b.access_token);
+const company=await data(await call('/rest/v1/rpc/criar_empresa',a.access_token,{p_nome:'Empresa fictícia de sessão'}));
+assert.equal(typeof company,'string');
+const patch=await call('/rest/v1/cadastros_empresa?empresa_id=eq.'+company,a.access_token,{dados:catalogoRotina,revisao:1},'PATCH',{Prefer:'return=representation'});assert.ok(patch.ok,'Cadastro local');
+const payload={p_empresa:company,p_id:crypto.randomUUID(),p_ponto:'p0',p_data:'2026-12-20',p_tipo:'compra',p_revisao:0,p_dados:{...nota,data_pagamento:'2026-12-20'},p_status:'rascunho',p_motivo:'',p_hash:null,p_despesa:null,p_integrar:false};
+const rpc=(token,p)=>call('/rest/v1/rpc/salvar_rotina',token,p);
+await data(await rpc(a.access_token,payload));
+const [r1,r2]=await Promise.all([rpc(a.access_token,{...payload,p_revisao:1,p_dados:{...payload.p_dados,numero:'CONCORRENCIA-A'}}),rpc(b.access_token,{...payload,p_revisao:1,p_dados:{...payload.p_dados,numero:'CONCORRENCIA-B'}})]);
+assert.equal([r1,r2].filter(x=>x.ok).length,1,'Uma revisão vence');
+const loss=[r1,r2].find(x=>!x.ok);assert.equal((await loss.json()).code,'40001');
+const revoke=await call('/auth/v1/logout?scope=local',a.access_token,{});assert.ok(revoke.ok);
+const read=await call('/rest/v1/rotina_registros?select=id&empresa_id=eq.'+company,a.access_token,undefined,'GET');
+assert.ok(!read.ok||(await read.json()).length===0,'Sessão revogada sem acesso');
+assert.equal((await data(await call('/rest/v1/rotina_registros?select=id&empresa_id=eq.'+company,b.access_token,undefined,'GET'))).length,1);
+console.log('AUTH_EMAIL_E_SENHA_CONCORRENCIA_REVOGACAO_OK');
