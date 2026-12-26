@@ -1,0 +1,23 @@
+# Segurança e critérios obrigatórios de publicação
+Decisão de 25/12/2026. Aplicar a cada entrega, especialmente ao fechamento diário 2A e aos documentos do 2B.
+
+## Requisitos de autorização
+- Não voltar a exigir aplicativo autenticador; login por e-mail confirmado e senha é a decisão aprovada. Isso não elimina o risco de senha roubada. Validar sessão e acesso no servidor; não confiar em metadados editáveis ou seleção de ponto pelo navegador.
+- Multiempresa: usuário só recebe dados das empresas em que tem vínculo autorizado. Papéis e acesso por ponto definidos no banco com RLS, testes negativos por ID conhecido e chamadas diretas. Controles de leitura, escrita e exportação, inclusive anexos; acesso mínimo e revogável. A auditoria interna é inacessível a usuários comuns. Padrão de negação.
+- Privacidade: dados pessoais e financeiros nunca em páginas públicas, código, GitHub, URLs, logs, analytics, cache PWA ou respostas desnecessárias. Não registrar tokens nem chaves secretas; a chave publicável no cliente é permitida apenas com RLS e permissões corretas. Não compartilhar dados reais com serviços externos de OCR/IA sem análise e autorização, preferir leitura local. Armazenamento de comprovantes privado e restrito à empresa/ponto; links temporários, validação de MIME, tamanho e conteúdo, bloqueio de ativos e duplicidade; nunca expor bucket.
+- Segurança de aplicação: CSP, sanitização/escape de conteúdo importado, limites de recursos, proteção contra XSS, injeção e acesso indevido; autenticação e limites de tentativas pelo provedor; política de senha forte também no servidor, expiração/revogação, revisão de dependências, ausência de segredos e varredura de código. Validar concorrência, checagem de integridade, centavos exatos e revisão de alterações.
+- Cópias de segurança e restauração, retenção mínima necessária, monitoramento de incidentes e procedimento de resposta. Validar backup/recuperação e configurações de Auth antes de entrada de dados financeiros reais; não garantir invulnerabilidade. Não criar plano pago sem aprovação.
+
+## Gate de cada publicação
+1. Conferir alterações e testar funcionalidades existentes, responsividade, PWA e imports com dados fictícios.
+2. Testar acesso anônimo, usuário sem vínculo, vendedor de outro ponto/empresa, leitor/escritor, sessão vencida, criação de empresa e auditoria, conforme escopo. Testar anexos e vazamento de dados quando introduzidos.
+3. Analisar recomendações de segurança/desempenho do Supabase e dependências. Corrigir falhas relevantes ou registrar justificativa, risco e decisão de pendência; não esconder riscos.
+4. Confirmar publicação e teste de login/importação no dispositivo do usuário, sem solicitar senha. Nunca usar dados reais em homologação.
+5. Registrar o resultado e as limitações. Não habilitar módulo financeiro real até homologação do isolamento, integridade, backup/recuperação e proteção dos documentos.
+
+## Revisão de 25/12/2026
+- Fase 1 já publicada com login por e-mail e senha; 43 testes Node passaram. Validação de upload/login com conta real pelo usuário e proteção de produção precisam continuar.
+- Migração aplicada de reforço: RPC público de criação de empresa agora executa sem privilégios elevados e delega a função protegida interna com validação de sessão e e-mail. Adicionados três índices de chaves estrangeiras e otimizada política de vínculos. Testes transacionais de dono, leitor, acesso cruzado, usuário anônimo, e-mail não confirmado, sessão expirada e auditoria passaram antes e depois da migração. Nenhum dado de teste permaneceu.
+- Advisor: nenhum alerta de função pública privilegiada e nenhuma advertência de desempenho; três índices novos aparecem como ainda não usados (informativo até haver carga). A tabela privada de revisões tem RLS sem políticas por design, e não concede leitura ao usuário autenticado/anon. 
+- Pendência: verificação automática de senhas vazadas desativada; conforme documentação oficial, disponível no plano Pro ou superior. Não assinar plano sem autorização. Configuração de política de senhas no servidor, restauração testada e outras proteções de produção precisam de verificação antes dos dados reais. Referências: https://supabase.com/docs/guides/auth/password-security e https://supabase.com/docs/guides/database/postgres/row-level-security.
+- Usuária aprovou alertas inteligentes e separação 2A (fechamento diário/relatórios/fotos) e 2B (cardápio, compras, produção/sobras). Requisitos em docs/REQUISITOS_CARDAPIO_CUSTOS_E_TRIBUTOS.md. A aprovação do conceito não é implementação; a imagem/referência e prompt técnico são a próxima entrega.
