@@ -36,6 +36,25 @@ try {
  const parse=async name=>page.evaluate(async name=>{const {lerComprovante}=await import('/js/comprovantes.js');const r=await fetch('/tests/fixtures/comprovantes/'+name);const b=await r.blob();return lerComprovante(new File([b],name,{type:b.type}))},name);
  const a=await parse('CENTRO-01.png'),b=await parse('CENTRO-01-copia.png');assert.equal(a.hash,b.hash);
  const bad=await parse('Campo-ilegivel.png');assert.ok(bad.candidatos.some(x=>x.valor===null));
+ const div=await parse('Divergencia.pdf');assert.ok(div.candidatos.some(x=>x.totalDivergente===true),'total divergente precisa de revisão');
+ await page.locator('[data-home-open="p0"]').click();
+ await page.getByRole('heading',{name:'Fechamento diário',exact:true}).waitFor();
+ await page.getByText('R$ 700,00',{exact:true}).first().waitFor();
+ page.once('dialog',d=>d.accept('Revisão fictícia do comprovante'));
+ await page.getByRole('button',{name:'Reabrir com justificativa'}).click();
+ await page.getByRole('button',{name:'Salvar rascunho',exact:true}).waitFor();
+ await page.locator('input[data-fin-files]').last().setInputFiles('tests/fixtures/comprovantes/Tres-pontos.csv');
+ await page.getByRole('heading',{name:'Revisar leitura'}).waitFor();
+ await page.getByText('Documento csv · 15 sugestão(ões) restante(s)',{exact:true}).waitFor();
+ await page.locator('[name=fin-ponto]').selectOption('p1');
+ await page.getByRole('button',{name:'Reabrir com justificativa'}).waitFor();
+ page.once('dialog',d=>d.accept('Revisão fictícia do outro ponto'));
+ await page.getByRole('button',{name:'Reabrir com justificativa'}).click();
+ await page.getByRole('heading',{name:'Revisar leitura'}).waitFor();
+ await page.getByText('Documento csv · 15 sugestão(ões) restante(s)',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Ir para Unidade Centro'}).click();
+ await page.getByText('Ponto ativo: Unidade Centro · 18/12/2026',{exact:true}).waitFor();
+ console.log('Arquivo multiponto preservado na troca de unidade; divergência identificada.');
  await page.close();
  assert.deepEqual(failures,[]);
 }finally{await browser.close()}
