@@ -1,5 +1,5 @@
 // Regras da Fase 2A, sem dependência de interface ou rede.
-import {reaisParaCentavos} from './money.js?v=20261226-2a';
+import {reaisParaCentavos} from './money.js?v=20261226-2b';
 export const MAX=10000000000;
 export const MEIOS=['Dinheiro','Pix','Crédito','Débito','Vale-alimentação','Vale-refeição','Benefício','Outro'];
 export const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
