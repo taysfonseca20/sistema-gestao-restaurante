@@ -63,9 +63,11 @@ jobs:
           DB='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
           sed 's/reset role; rollback;/reset role; commit;/' /tmp/fechamentos-teste.sql > /tmp/fixture-recuperacao.sql
           psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/fixture-recuperacao.sql > /tmp/fixture-recuperacao.log
-          pg_dump "$DB" --data-only --table=public.fechamento_vendas --file=/tmp/vendas-ficticias.sql
+          CONTAINER=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n 1)
+          test -n "$CONTAINER"
+          docker exec "$CONTAINER" pg_dump -U postgres -d postgres --data-only --table=public.fechamento_vendas > /tmp/vendas-ficticias.sql
           psql "$DB" -X -v ON_ERROR_STOP=1 -c 'delete from public.fechamento_vendas;'
-          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/vendas-ficticias.sql
+          docker exec -i "$CONTAINER" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 < /tmp/vendas-ficticias.sql
           test "$(psql "$DB" -X -Atc 'select count(*)||chr(58)||sum(bruto) from public.fechamento_vendas;')" = '15:178000'
           rm -f /tmp/vendas-ficticias.sql /tmp/fixture-recuperacao.sql /tmp/fixture-recuperacao.log
           echo RECUPERACAO_VENDAS_FICTICIAS_OK
