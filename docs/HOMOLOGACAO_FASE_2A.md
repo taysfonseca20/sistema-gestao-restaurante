@@ -61,3 +61,8 @@ Antes da publicação guardar SHA anterior de main (46307d48162622278a9836f28e0b
 
 ### Continuidade 2B
 Ver docs/HOMOLOGACAO_FASE_2B.md. Prévia visual criada; aguardando a aprovação única prevista no prompt. Não codificar 2B antes da aprovação visual nem publicar antes de homologação e autorização. 
+
+## Atualização da verificação durante a Fase 2B (26/12/2026)
+[CI 51968719713](https://github.com/taysfonseca20/sistema-gestao-restaurante/actions/runs/51968719713): 73/73 Node; regressão 2A, Chromium com leitura dos sete formatos, SQL/RPC/RLS e recuperação das 15 vendas fictícias aprovados. A etapa de duas sessões reais e concorrência falhou no código de erro esperado (uma gravação aceita, outra sem SQLSTATE 40001); causa não determinada. A etapa de recuperação completa foi pulada. Login/revogação integral, recuperação integral e PWA em dispositivo físico permanecem pendentes. O aplicativo autenticador não é obrigatório por decisão da proprietária. A Fase 2B foi aprovada visualmente e implementada em branch separada; consulte sua homologação atualizada. Não publicar antes dos gates.
+
+Para cópias ZIP, executar tests/scripts/gerar-comprovantes.py antes dos testes de navegador; os arquivos sintéticos não fazem parte do ZIP de código. Veja LEIA-ME-ATUALIZACAO.md.
