@@ -2,7 +2,7 @@
 // Somente a chave PÚBLICA (publishable) fica no frontend. Nunca colocar chave secreta aqui.
 // Nunca registrar senhas, tokens ou códigos em console/log.
 
-import { SUPABASE_URL as URL_PROJETO, SUPABASE_PUBLISHABLE_KEY as CHAVE_PUBLICA, configurado } from './config.js?v=20261225-4';
+import { SUPABASE_URL as URL_PROJETO, SUPABASE_PUBLISHABLE_KEY as CHAVE_PUBLICA, configurado } from './config.js?v=20261226-2a';
 const CHAVE_SESSAO = 'gestao-restaurante:sessao';
 const MARGEM_RENOVACAO_MS = 60_000;
 
@@ -167,4 +167,12 @@ export async function verificarSessao(s) {
   if(r.dados?.id!==s.user_id || r.dados?.is_anonymous===true) return {ok:false,relogin:true,mensagem:'Entre novamente para continuar.'};
   if(!r.dados?.email_confirmed_at) return {ok:false,relogin:true,mensagem:'Confirme seu e-mail antes de continuar.'};
   return {ok:true};
+}
+
+export async function papelDaEmpresa(empresa) {
+ const s=await sessaoAtual();if(!s)throw Error('Entre novamente.');
+ const r=await chamar('/rest/v1/vinculos?select=papel&empresa_id=eq.'+encodeURIComponent(empresa)+'&usuario_id=eq.'+encodeURIComponent(s.user_id),{metodo:'GET',token:s.access_token});
+ const papel=r.dados?.[0]?.papel;
+ if(!r.ok||!['dono','administrador','operador','leitor'].includes(papel))throw Error('Vínculo não autorizado.');
+ return papel;
 }

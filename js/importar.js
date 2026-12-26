@@ -1,7 +1,7 @@
 // Importação local de arquivos estruturados. Nenhum documento é enviado a IA
 // ou executado. Limites de recursos e formatos são intencionais.
-import {reaisParaCentavos} from './money.js?v=20261225-4';
-import {corAceitavel} from './theme.js?v=20261225-4';
+import {reaisParaCentavos} from './money.js?v=20261226-2a';
+import {corAceitavel} from './theme.js?v=20261226-2a';
 const MAX=10*1024*1024, XMLMAX=6*1024*1024;
 export const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const limpa=x=>String(x??'').trim().slice(0,1000);
@@ -137,7 +137,7 @@ export function interpretar(tables,lines,origem){
  }
  return {items:result,warnings};
 }
-export async function lerArquivo(file){
+export async function lerEstrutura(file){
  if(file.size>MAX||!file.size)throw new Error('Envie arquivos de até 10 MB, não vazios.');
  const ext=file.name.split('.').pop().toLowerCase(),data=await file.arrayBuffer();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -148,8 +148,9 @@ export async function lerArquivo(file){
  else if(ext==='csv')parsed={tables:[{label:file.name,rows:csv(new TextDecoder().decode(data))}],lines:[]};
  else if(ext==='txt')parsed={tables:[],lines:new TextDecoder().decode(data).split(/\r?\n/)};
  else throw new Error('Formato não suportado. Use DOCX, XLSX, PDF textual, CSV ou TXT.');
- return interpretar(parsed.tables,parsed.lines,origem);
+ return {...parsed,origem};
 }
+export async function lerArquivo(file){const p=await lerEstrutura(file);return interpretar(p.tables,p.lines,p.origem);}
 export async function lerLogo(file){
  if(file.size>250000)throw new Error('Use uma logomarca PNG ou JPEG de até 250 KB nesta versão.');
  const bytes=new Uint8Array(await file.arrayBuffer());const png=bytes.slice(0,8).join(',')==='137,80,78,71,13,10,26,10',jpg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;

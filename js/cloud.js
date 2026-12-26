@@ -1,5 +1,5 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261225-4';
-import { sessaoAtual } from './auth.js?v=20261225-4';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261226-2a';
+import { sessaoAtual } from './auth.js?v=20261226-2a';
 export const colecoes = ['pontos','produtos','operadoras','beneficios','equipamentos','fornecedores','contas','condicoes','setores','preparacao'];
 export const vazio = () => ({versao:2,empresa:{},...Object.fromEntries(colecoes.map(k=>[k,[]]))});
 export function normalizar(d) {
@@ -28,4 +28,9 @@ export async function salvarCadastro(id, dados, revisao) {
   const rows=await api('cadastros_empresa?empresa_id=eq.'+encodeURIComponent(id)+'&revisao=eq.'+encodeURIComponent(revisao),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({dados:normalizar(dados),revisao:Number(revisao)+1})});
   if(rows.length!==1) throw new Error('Outro aparelho alterou o cadastro ou você não tem permissão. Atualize antes de tentar novamente.');
   return {dados:normalizar(rows[0].dados),revisao:rows[0].revisao};
+}
+
+export async function carregarCatalogoOperacional(id) {
+ const dados=await api('rpc/catalogo_operacional',{method:'POST',body:JSON.stringify({p_empresa:id})});
+ return {dados:normalizar(dados),revisao:0};
 }

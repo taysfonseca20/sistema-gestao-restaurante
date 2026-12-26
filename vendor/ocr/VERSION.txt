@@ -1,0 +1,4 @@
+Tesseract.js 7.0.0; tesseract.js-core 7.0.0 (LSTM non-SIMD).
+Portuguese tessdata_fast por.traineddata, upstream tesseract-ocr/tessdata_fast main, Git blob e9f373e95c66b4bf557c263721ef31f78e5bc301. Apache-2.0. Model compressed locally with gzip -n.
+Local assets only; no provider CDN or external OCR API.
+Portuguese trained data: tesseract-ocr/tessdata_fast, por.traineddata, blob e9f373e95c66b4bf557c263721ef31f78e5bc301, Apache-2.0. Packaged gzip for local OCR.

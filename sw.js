@@ -1,7 +1,7 @@
 // The release suffix prevents old installed PWAs combining an old module with new HTML.
-const VERSION='20261225-4';
+const VERSION='20261226-2a';
 const CACHE='gestao-restaurante-cadastro-'+VERSION;
-const FILES=['./css/app.css','./css/temas.css','./js/app.js','./js/auth.js','./js/cloud.js','./js/importar.js','./js/config.js','./js/theme.js','./js/money.js','./js/progresso.js','./manifest.webmanifest'];
+const FILES=['./css/app.css','./css/temas.css','./js/app.js','./js/auth.js','./js/cloud.js','./js/importar.js','./js/config.js','./js/theme.js','./js/money.js','./js/progresso.js','./js/fechamento.js','./js/fechamento-cloud.js','./js/fechamento-ui.js','./js/comprovantes.js','./manifest.webmanifest'];
 const STATIC=['./index.html',...FILES.map(p=>p+'?v='+VERSION),'./icons/icon-192.png','./icons/icon-512.png'];
 const url=p=>new URL(p,self.registration.scope).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{

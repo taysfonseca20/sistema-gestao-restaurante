@@ -1,0 +1,10 @@
+COMPROVANTE FICTÍCIO — SEM VALOR FISCAL
+Relatório de vendas
+Data: 18/12/2026
+Ponto: Unidade Centro
+Terminal: CENTRO-01
+Crédito R$ 180,00
+Pix R$ 150,00
+ValeCard R$ 60,00
+Ticket VR R$ 100,00
+Total R$ 490,00
