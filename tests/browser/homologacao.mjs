@@ -22,17 +22,20 @@ try {
    await page.close();console.log('Layout e navegação reais:',width,height);
  }
  const page=await browser.newPage({viewport:{width:768,height:1024}});await page.goto('http://127.0.0.1:8080/preview/hosted.html');
+ page.on('pageerror',e=>console.error('Erro navegador (fixture fictícia):',e.message));page.on('requestfailed',r=>console.error('Requisição local falhou:',r.url(),r.failure()?.errorText));page.on('response',r=>{if(r.status()>=400)console.error('HTTP local:',r.status(),r.url())});
  const files=['CENTRO-01.png','CENTRO-01.pdf','CENTRO-01-digitalizado.pdf','Tres-pontos.docx','Tres-pontos.xlsx','Tres-pontos.csv','CENTRO-01.txt'];
- for(const name of files){
+ const failures=[];
+ for(const name of files){try{
   const parsed=await page.evaluate(async name=>{const {lerComprovante}=await import('/js/comprovantes.js');const resp=await fetch('/tests/fixtures/comprovantes/'+name);const blob=await resp.blob();return await lerComprovante(new File([blob],name,{type:blob.type}));},name);
   const expected=name.startsWith('Tres-')?15:4;
-  assert.equal(parsed.candidatos.length,expected,name);
+  assert.equal(parsed.candidatos.length,expected,name+' '+JSON.stringify({confidence:parsed.confidence,candidatos:parsed.candidatos}));
   assert.equal(parsed.candidatos.reduce((s,x)=>s+(x.valor??0),0),name.startsWith('Tres-')?178000:49000,name);
   if(name==='CENTRO-01.png')assert.ok(parsed.confidence>0,'OCR real não executado');
   console.log('Leitura no Chromium:',name,expected);
- }
+ }catch(e){failures.push(name+': '+e.message);console.error('Falha de leitura:',name,e.message);}}
  const parse=async name=>page.evaluate(async name=>{const {lerComprovante}=await import('/js/comprovantes.js');const r=await fetch('/tests/fixtures/comprovantes/'+name);const b=await r.blob();return lerComprovante(new File([b],name,{type:b.type}))},name);
  const a=await parse('CENTRO-01.png'),b=await parse('CENTRO-01-copia.png');assert.equal(a.hash,b.hash);
  const bad=await parse('Campo-ilegivel.png');assert.ok(bad.candidatos.some(x=>x.valor===null));
  await page.close();
+ assert.deepEqual(failures,[]);
 }finally{await browser.close()}
