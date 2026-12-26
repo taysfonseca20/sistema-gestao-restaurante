@@ -1,0 +1,104 @@
+name: Homologação isolada Fases 2A e 2B
+on:
+  push:
+    branches: [fase-2b-cardapio-compras]
+    paths:
+      - 'js/**'
+      - 'css/**'
+      - 'tests/**'
+      - 'supabase/**'
+      - 'preview/**'
+      - '.github/workflows/homologacao-fase2b.yml'
+permissions:
+  contents: read
+concurrency:
+  group: homologacao-fase2b
+  cancel-in-progress: true
+jobs:
+  navegador:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm test
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m pip install reportlab==4.4.4 python-docx==1.2.0 openpyxl==3.1.5 Pillow==11.3.0
+          sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+          python3 tests/scripts/gerar-comprovantes.py
+          python3 preview/build-demo.py
+          python3 preview/build-rotina.py
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/homologacao-http.log 2>&1 &
+          node tests/browser/homologacao.mjs
+          node tests/browser/rotina.mjs
+  banco-isolado:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.79.0'
+      - name: Inicializar Supabase descartável (sem link externo)
+        run: |
+          supabase --version
+          supabase init
+          cp tests/scripts/base-isolada.sql supabase/migrations/20261225000000_base_isolada.sql
+          supabase start
+      - name: Testar RPC, RLS, dados fictícios e recuperação
+        run: |
+          node tests/scripts/gerar-teste-sql.mjs > /tmp/fechamentos-teste.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -f /tmp/fechamentos-teste.sql
+          supabase db lint --local --level warning
+      - name: Recuperação de vendas fictícias em banco descartável
+        run: |
+          DB='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+          sed 's/reset role; rollback;/reset role; commit;/' /tmp/fechamentos-teste.sql > /tmp/fixture-recuperacao.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/fixture-recuperacao.sql > /tmp/fixture-recuperacao.log
+          CONTAINER=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n 1)
+          test -n "$CONTAINER"
+          docker exec "$CONTAINER" pg_dump -U postgres -d postgres --data-only --table=public.fechamento_vendas > /tmp/vendas-ficticias.sql
+          psql "$DB" -X -v ON_ERROR_STOP=1 -c 'delete from public.fechamento_vendas;'
+          docker exec -i "$CONTAINER" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 < /tmp/vendas-ficticias.sql
+          test "$(psql "$DB" -X -Atc 'select count(*)||chr(58)||sum(bruto) from public.fechamento_vendas;')" = '15:178000'
+          rm -f /tmp/vendas-ficticias.sql /tmp/fixture-recuperacao.sql /tmp/fixture-recuperacao.log
+          echo RECUPERACAO_VENDAS_FICTICIAS_OK
+      - name: Compras, produção, acesso por ponto e auditoria
+        run: |
+          node tests/scripts/gerar-teste-rotina.mjs > /tmp/rotina-teste.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -f /tmp/rotina-teste.sql
+      - name: Login real em duas sessões e concorrência
+        run: |
+          supabase status -o env > /tmp/supabase-local.env
+          set -a
+          source /tmp/supabase-local.env
+          set +a
+          node tests/scripts/auth-real.mjs
+          rm -f /tmp/supabase-local.env
+      - name: Recuperação lógica completa dos dados da aplicação
+        run: |
+          DB='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+          CONTAINER=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n 1)
+          test -n "$CONTAINER"
+          psql "$DB" -X -Atc "select format('select %L, count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), chr(44) order by md5(to_jsonb(t)::text)), chr(32))) from %I.%I;',schemaname||'.'||tablename,schemaname,tablename) from pg_tables where schemaname in ('public','app_privado') order by schemaname,tablename" > /tmp/contagens.sql
+          psql "$DB" -X -At -f /tmp/contagens.sql > /tmp/antes.txt
+          docker exec "$CONTAINER" pg_dump -U postgres -d postgres --data-only --schema=public --schema=app_privado --disable-triggers > /tmp/app-ficticia.sql
+          psql "$DB" -X -Atc "select 'truncate table '||string_agg(format('%I.%I',schemaname,tablename),',')||' cascade;' from pg_tables where schemaname in ('public','app_privado')" > /tmp/limpar.sql
+          psql "$DB" -X -v ON_ERROR_STOP=1 -f /tmp/limpar.sql
+          docker exec -i "$CONTAINER" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 < /tmp/app-ficticia.sql
+          psql "$DB" -X -At -f /tmp/contagens.sql > /tmp/depois.txt
+          cmp /tmp/antes.txt /tmp/depois.txt
+          rm -f /tmp/app-ficticia.sql /tmp/limpar.sql
+          echo RECUPERACAO_DADOS_APP_FICTICIOS_OK
+      - if: always()
+        run: supabase stop --no-backup
