@@ -1,7 +1,7 @@
 // Importação local de arquivos estruturados. Nenhum documento é enviado a IA
 // ou executado. Limites de recursos e formatos são intencionais.
-import {reaisParaCentavos} from './money.js?v=20261226-2a';
-import {corAceitavel} from './theme.js?v=20261226-2a';
+import {reaisParaCentavos} from './money.js?v=20261226-2b';
+import {corAceitavel} from './theme.js?v=20261226-2b';
 const MAX=10*1024*1024, XMLMAX=6*1024*1024;
 export const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const limpa=x=>String(x??'').trim().slice(0,1000);
