@@ -31,6 +31,17 @@ console.log(denied(`perform public.salvar_fechamento('${company}','p0','2026-12-
 console.log(auth('leitor'),assert("(select count(*) from public.fechamentos)=1","leitor vê apenas ponto autorizado"),denied(`perform public.salvar_fechamento('${company}','p1','2026-12-18',1,${payload(fechamentos[1])},'salvar','')`));
 for(const k of ['outro','sem','naoconfirmado','vencido'])console.log(auth(k),assert("(select count(*) from public.fechamentos)=0",k+' sem acesso'),assert("(select count(*) from public.fechamento_vendas)=0",k+' detalhes ocultos'));
 console.log(auth('dono'),`select public.salvar_fechamento('${company}','p0','2026-12-18',1,'{}'::jsonb,'reabrir','Conferência fictícia');`.replace("'{}'::jsonb","'{}'::jsonb"),assert("(select status from public.fechamentos where ponto_id='p0')='rascunho'","reabertura autorizada"));
+// Save a multi-point document using distinct lines, then reject replay of the same line.
+const hash='a'.repeat(64), p0=structuredClone(fechamentos[0]), p1=structuredClone(fechamentos[1]);
+p0.documentos=[{hash,tipo:'csv'}];p0.vendas[0].doc_hash=hash;p0.vendas[0].doc_linha='t1';
+p1.documentos=[{hash,tipo:'csv'}];p1.vendas[0].doc_hash=hash;p1.vendas[0].doc_linha='t1';
+console.log(`select public.salvar_fechamento('${company}','p0','2026-12-18',2,${js(p0)},'concluir','');`);
+console.log(`select public.salvar_fechamento('${company}','p1','2026-12-18',1,'{}','reabrir','Revisar comprovante');`);
+console.log(denied(`perform public.salvar_fechamento('${company}','p1','2026-12-18',2,${js(p1)},'concluir','')`,'22023'));
+p1.vendas[0].doc_linha='t7';
+console.log(`select public.salvar_fechamento('${company}','p1','2026-12-18',2,${js(p1)},'concluir','');`);
+console.log(assert("(select count(*) from public.fechamento_documentos)=2","mesmo documento multiponto com linhas diferentes permitido"));
+console.log(assert("(select count(*) from public.fechamento_vendas)=15","replay rejeitado, nenhuma venda duplicada"));
 console.log('reset role;');console.log(assert("(select count(*) from app_privado.revisoes_fechamento)>=1","auditoria da reabertura"));
 console.log(`delete from auth.sessions where id='${sessions.op}';`,auth('op'),assert("(select count(*) from public.fechamentos)=0","sessão revogada bloqueada"));
 console.log('set local role anon;',denied('perform count(*) from public.fechamentos'), 'reset role; rollback;');

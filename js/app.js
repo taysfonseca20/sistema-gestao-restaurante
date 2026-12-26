@@ -12,7 +12,7 @@ const icon=(k,extra='')=>'<svg class="icon '+extra+'" viewBox="0 0 24 24" aria-h
 const labels={empresa:'Empresa',pontos:'Pontos de venda',produtos:'Produtos e preços',operadoras:'Operadoras',beneficios:'Benefícios e vales',equipamentos:'Maquininhas',fornecedores:'Fornecedores',contas:'Contas financeiras',condicoes:'Taxas e prazos',setores:'Setores internos',preparacao:'Histórico importado',identidade:'Identidade visual'};
 const fieldsEmpresa={nomeFantasia:'Nome fantasia',razaoSocial:'Razão social',cnpj:'CNPJ',aberturaCnpj:'Abertura do CNPJ',regime:'Regime tributário',segmento:'Segmento',responsaveis:'Responsáveis',endereco:'Endereço',cidade:'Cidade',estado:'Estado',cep:'CEP',funcionamento:'Dias e horários',capacidade:'Capacidade de produção',modeloComercial:'Modelo de comercialização',email:'E-mail comercial',telefone:'Telefone'};
 const specs={
-pontos:[['codigo','Código'],['nome','Nome do ponto','required']],
+pontos:[['codigo','Código'],['nome','Nome do ponto','required'],['tipo','Tipo de local','tipo-ponto']],
 produtos:[['codigo','Código'],['nome','Produto','required'],['precoCentavos','Preço de venda (R$)','money'],['custoCentavos','Custo de produção (R$)','money']],
 operadoras:[['codigo','Código'],['nome','Operadora','required']],
 beneficios:[['codigo','Código'],['nome','Nome do benefício','required']],
@@ -54,6 +54,7 @@ function field(key,label,value='',type=''){
  let val=String(value??''), input='';
  if(type==='money'){val=value===undefined||value===''?'':String(Number(value)/100).replace('.',',');type='decimal';}
  if(specs[type]||type==='beneficios'){const options=dados[type]||[];input='<select name="'+key+'"><option value="">Selecione</option>'+options.filter(o=>o.status!=='inativo').map(o=>'<option '+(o.nome===value?'selected':'')+'>'+esc(o.nome)+'</option>').join('')+(value&&!options.some(o=>o.nome===value)?'<option selected>'+esc(val)+'</option>':'')+'</select>';}
+ else if(type==='tipo-ponto'){input='<select name="'+key+'"><option value="Ponto de venda" '+(!value||value==='Ponto de venda'?'selected':'')+'>Ponto de venda</option><option value="Cozinha central" '+(value==='Cozinha central'?'selected':'')+'>Cozinha central / produção</option></select>';}
  else if(type==='multi-beneficios'){const opts=dados.beneficios||[];const names=String(value||'').split(/[,;\/]/).map(x=>x.trim());input='<div>'+opts.filter(o=>o.status!=='inativo').map(o=>'<label class="check-option"><input type="checkbox" name="'+key+'" value="'+esc(o.nome)+'" '+(names.some(n=>n.toLowerCase()===o.nome.toLowerCase())?'checked':'')+'> '+esc(o.nome)+'</label>').join('')+'<input name="'+key+'_extra" placeholder="Outros vales" value="'+esc(names.filter(n=>n&&!opts.some(o=>o.nome.toLowerCase()===n.toLowerCase())).join(', '))+'"></div>';}
  else input='<input name="'+key+'" value="'+esc(val)+'" '+(type==='required'?'required maxlength="160"':(type==='password'||type==='new-password')?'required type="password" autocomplete="'+(type==='new-password'?'new-password':'current-password')+'" maxlength="128"':type==='email'?'required type="email" autocomplete="email"':type==='decimal'?'inputmode="decimal" placeholder="0,00"':'maxlength="500"')+'>';
  return type==='multi-beneficios'?'<fieldset class="field field-multi"><legend>'+esc(label)+'</legend>'+input+'</fieldset>':'<label class="field"><span>'+esc(label)+'</span>'+input+'</label>';

@@ -134,7 +134,7 @@ create function app_privado.normalizar_fin(t text) returns text language sql imm
 revoke all on function app_privado.normalizar_fin(text) from public,anon,authenticated;
 create function app_privado.salvar_fechamento(e uuid,p text,d date,r bigint,j jsonb,acao text,motivo text) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare f public.fechamentos%rowtype; cat jsonb; pt jsonb; eq jsonb; ben jsonb; cond jsonb; produto jsonb; x jsonb; oldv public.fechamento_vendas%rowtype; sid uuid; st text; v_resumo jsonb; total record; ds record; ps record; esp bigint; dif bigint; modo text; tx numeric; novo_recebido bigint;
+declare f public.fechamentos%rowtype; cat jsonb; pt jsonb; eq jsonb; ben jsonb; cond jsonb; x jsonb; oldv public.fechamento_vendas%rowtype; sid uuid; st text; v_resumo jsonb; total record; ds record; ps record; esp bigint; dif bigint; modo text; tx numeric;
 begin
  if not app_privado.acesso_fechamento(e,p,true) then raise exception 'Acesso negado' using errcode='42501';end if;
  if d is null or r is null or r<0 or acao is null or acao not in ('salvar','conferir','concluir','reabrir') or jsonb_typeof(j) is distinct from 'object' or octet_length(j::text)>1000000 or length(coalesce(motivo,''))>1000 then raise exception 'Dados inválidos' using errcode='22023';end if;
@@ -234,7 +234,7 @@ declare cat jsonb; pts jsonb; eqs jsonb; result jsonb;
 begin
  if not app_privado.sessao_segura() or not exists(select 1 from public.vinculos where empresa_id=e and usuario_id=auth.uid()) then raise exception 'Acesso negado' using errcode='42501';end if;
  select dados into cat from public.cadastros_empresa where empresa_id=e;
- select coalesce(jsonb_agg(jsonb_build_object('id',a->'id','nome',a->'nome','codigo',a->'codigo','status',a->'status')),'[]') into pts
+ select coalesce(jsonb_agg(jsonb_build_object('id',a->'id','nome',a->'nome','codigo',a->'codigo','tipo',a->'tipo','status',a->'status')),'[]') into pts
  from jsonb_array_elements(coalesce(cat->'pontos','[]')) a where coalesce(a->>'status','')<>'inativo' and app_privado.acesso_fechamento(e,a->>'id',false);
  select coalesce(jsonb_agg(jsonb_build_object('id',a->'id','nome',a->'nome','codigo',a->'codigo','ponto',a->'ponto','modalidades',a->'modalidades','beneficios',a->'beneficios','operadora',a->'operadora','status',a->'status')),'[]') into eqs
  from jsonb_array_elements(coalesce(cat->'equipamentos','[]')) a where exists(select 1 from jsonb_array_elements(pts) p where app_privado.normalizar_fin(a->>'ponto')<>'' and app_privado.normalizar_fin(a->>'ponto') in (app_privado.normalizar_fin(p->>'id'),app_privado.normalizar_fin(p->>'nome'),app_privado.normalizar_fin(p->>'codigo')));
