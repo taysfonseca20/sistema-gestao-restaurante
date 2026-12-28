@@ -57,6 +57,7 @@ function authForm(mode){
 }
 function field(key,label,value='',type=''){
  let val=String(value??''), input='';
+ if(type==='decimal'&&typeof value==='number')val=String(value).replace('.',',');
  if(type==='money'){val=value===undefined||value===''?'':String(Number(value)/100).replace('.',',');type='decimal';}
  if(specs[type]||type==='beneficios'){const options=dados[type]||[];input='<select name="'+key+'"><option value="">Selecione</option>'+options.filter(o=>o.status!=='inativo').map(o=>'<option '+(o.nome===value?'selected':'')+'>'+esc(o.nome)+'</option>').join('')+(value&&!options.some(o=>o.nome===value)?'<option selected>'+esc(val)+'</option>':'')+'</select>';}
  else if(type==='tipo-ponto'){input='<select name="'+key+'"><option value="Ponto de venda" '+(!value||value==='Ponto de venda'?'selected':'')+'>Ponto de venda</option><option value="Cozinha central" '+(value==='Cozinha central'?'selected':'')+'>Cozinha central / produção</option></select>';}
