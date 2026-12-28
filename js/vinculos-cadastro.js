@@ -58,8 +58,12 @@ export function codigoAutomatico(d,k){
 export function preencherCodigo(d,k,row){
  return prefixos[k]&&!String(row.codigo??'').trim()?{...row,codigo:codigoAutomatico(d,k)}:row;
 }
+function mesmaCondicao(a,b,parcial=false){
+ return n(a.equipamentoId||a.equipamento)===n(b.equipamentoId||b.equipamento)&&n(a.modalidade)===n(b.modalidade)&&['parcelas','vigenciaInicio','vigenciaFim'].every(f=>parcial&&!b[f]||n(a[f])===n(b[f]));
+}
 export function verificarDuplicidade(d,k,row){
  return lista(d,k).some(x=>x.id!==row.id&&(
+  (k==='condicoes'&&mesmaCondicao(x,row))||
   (n(row.codigo)&&n(x.codigo)===n(row.codigo))||
   (k==='equipamentos'&&n(row.codigoTerminal)&&[x.codigoTerminal,x.codigo].some(v=>n(v)===n(row.codigoTerminal)))||
   (k!=='equipamentos'&&k!=='condicoes'&&n(x.nome)===n(row.nome)&&
@@ -69,6 +73,7 @@ export function verificarDuplicidade(d,k,row){
 // Importação: identificação inequívoca antes de atualizar uma linha existente.
 export function registroCorrespondente(itens,k,v){
  const id=v.id&&itens.find(x=>x.id===v.id);if(id)return id;
+ if(k==='condicoes'&&v.equipamento&&v.modalidade){const matches=itens.filter(x=>mesmaCondicao(x,v,true));if(matches.length>1)throw Error('Mais de uma condição contratual pode corresponder à taxa. Informe a vigência ou parcela.');return matches[0]||null;}
  const porCodigo=v.codigo?itens.filter(x=>n(x.codigo)===n(v.codigo)||(k==='equipamentos'&&n(x.codigoTerminal)===n(v.codigo))):[];
  const porNome=itens.filter(x=>n(v.nome)&&n(x.nome)===n(v.nome)&&(k!=='produtos'||n(x.apresentacao)===n(v.apresentacao)));
  if(porCodigo.length>1)throw Error('Código repetido na empresa. Revise o cadastro antes de importar.');
@@ -111,13 +116,14 @@ export function resumoVinculo(d,row){
 // antiga com um novo valor explicitamente informado.
 export function normalizarLinhaImportada(d,k,v){
  const row={...v};
+ if(!['empresa','identidade','preparacao'].includes(k))for(const key of Object.keys(row))if(row[key]===''||row[key]===undefined||row[key]===null)delete row[key];
  for(const [campo,cat] of Object.entries(refs[k]||{})){
   if(!Object.hasOwn(row,campo))continue;
   const item=referencia(d,row,cat,campo);
   row[campo+'Id']=item?.id||row[campo+'Id']||'';
   if(item)row[campo]=campo==='operadora'?item.nome:item.id;
  }
- if(k==='condicoes'&&Object.hasOwn(row,'modalidade')){const b=resolver(d,'beneficios',row.modalidade,row.beneficioId);const eq=referencia(d,row,'equipamentos','equipamento');row.beneficioId=b?.id&&(row.beneficioId===b.id||eq?.beneficioIds?.includes(b.id))?b.id:'';if(row.beneficioId)row.modalidade=b.nome;}
+ if(k==='condicoes'&&Object.hasOwn(row,'modalidade')){const b=resolver(d,'beneficios',row.modalidade,row.beneficioId);const eq=referencia(d,row,'equipamentos','equipamento');if(b?.id&&(row.beneficioId===b.id||eq?.beneficioIds?.includes(b.id))){row.beneficioId=b.id;row.modalidade=b.nome;}else if(row.beneficioId)row.beneficioId='';}
  if(k==='equipamentos'&&Object.hasOwn(row,'beneficios')){
   const eq=integrarCadastros({...d,equipamentos:[row]}).equipamentos[0];
   row.beneficioIds=eq.beneficioIds||[];row.beneficiosPendentes=eq.beneficiosPendentes||[];
