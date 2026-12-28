@@ -51,6 +51,7 @@ function authForm(mode){
 }
 function field(key,label,value='',type=''){
  let val=String(value??''), input='';
+ if(type==='decimal'&&typeof value==='number')val=String(value).replace('.',',');
  if(type==='money'){val=value===undefined||value===''?'':String(Number(value)/100).replace('.',',');type='decimal';}
  if(specs[type]||type==='beneficios'){const options=dados[type]||[];input='<select name="'+key+'"><option value="">Selecione</option>'+options.filter(o=>o.status!=='inativo').map(o=>'<option '+(o.nome===value?'selected':'')+'>'+esc(o.nome)+'</option>').join('')+(value&&!options.some(o=>o.nome===value)?'<option selected>'+esc(val)+'</option>':'')+'</select>';}
  else if(type==='multi-beneficios'){const opts=dados.beneficios||[];const names=String(value||'').split(/[,;\/]/).map(x=>x.trim());input='<div>'+opts.filter(o=>o.status!=='inativo').map(o=>'<label class="check-option"><input type="checkbox" name="'+key+'" value="'+esc(o.nome)+'" '+(names.some(n=>n.toLowerCase()===o.nome.toLowerCase())?'checked':'')+'> '+esc(o.nome)+'</label>').join('')+'<input name="'+key+'_extra" placeholder="Outros vales" value="'+esc(names.filter(n=>n&&!opts.some(o=>o.nome.toLowerCase()===n.toLowerCase())).join(', '))+'"></div>';}
