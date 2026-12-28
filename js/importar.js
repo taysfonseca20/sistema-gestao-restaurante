@@ -1,3 +1,4 @@
+import {integrarCadastros,preencherCodigo,registroCorrespondente,normalizarLinhaImportada} from './vinculos-cadastro.js?v=20261226-2b';
 // Importação local de arquivos estruturados. Nenhum documento é enviado a IA
 // ou executado. Limites de recursos e formatos são intencionais.
 import {reaisParaCentavos} from './money.js?v=20261226-2b';
@@ -168,14 +169,14 @@ export async function lerLogo(file){
  }finally{bitmap.close();}
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const idKey=(k,x)=>k==='empresa'?x.campo:k==='identidade'?'visual':norm(x.codigo||x.nome);
+const idKey=(k,x)=>k==='empresa'?x.campo:k==='identidade'?'visual':norm(x.codigo||x.nome)+(k==='produtos'&&!x.codigo?'|'+norm(x.apresentacao):'');
 export function reconciliar(dados,items){
- const changes=[], seen=new Map();
+ dados=integrarCadastros(dados);const changes=[], seen=new Map();
  for(const x of items){
-  const k=x.colecao,v=x.dados,key=idKey(k,v);if(!key)continue;
-  const old=k==='empresa'?dados.empresa[v.campo]:k==='identidade'?dados.identidade:(dados[k]||[]).find(i=>(v.codigo&&i.codigo===v.codigo)||norm(i.nome)===norm(v.nome));
-  const id=k+':'+key;const previous=seen.get(id);
-  const base=previous?.dados||old||{};if(k==='empresa'&&v.status==='nao_informado'&&base.valor)continue;const next={...base,...v};
+  const k=x.colecao,v=normalizarLinhaImportada(dados,k,x.dados),key=idKey(k,v);if(!key)continue;
+  const old=k==='empresa'?dados.empresa[v.campo]:k==='identidade'?dados.identidade:registroCorrespondente(dados[k]||[],k,v);
+  const id=k+':'+(old?.id||key);const previous=seen.get(id);
+  const base=previous?.dados||old||{};if(k==='empresa'&&v.status==='nao_informado'&&base.valor)continue;const next={...base,...v,...((!v.codigo||(k==='equipamentos'&&base.codigoTerminal&&norm(base.codigoTerminal)===norm(v.codigo)))&&base.codigo?{codigo:base.codigo}:{})};
   const fields=Object.keys(v).filter(n=>!['origem','status','codigo','campo','nome'].includes(n));if(k==='empresa')fields.push('valor');if(k!=='empresa'&&k!=='identidade')fields.push('nome');
   const differs=fields.some(f=>v[f]!==undefined&&!same(base[f],v[f]));
   if(previous){if(k==='identidade'){previous.dados={...base,...v,...(base.paleta?.length?{paleta:base.paleta,corInstitucional:base.corInstitucional}:{})};previous.origem=x.origem;continue;}if(differs){previous.dados=next;previous.conflito=true;previous.novoConflito=!old;previous.anterior=base;previous.origem=x.origem;}continue;}
@@ -186,15 +187,15 @@ export function reconciliar(dados,items){
  return changes;
 }
 export function aplicarImportacao(original,changes){
- const d=structuredClone(original);
+ const d=integrarCadastros(structuredClone(original));
  for(const x of changes){
-  const k=x.colecao,v={...x.dados};const status=v.status==='nao_informado'||v.status==='estimado'?v.status:'confirmado';
+  const k=x.colecao,v=normalizarLinhaImportada(d,k,x.dados);const status=v.status==='nao_informado'||v.status==='estimado'?v.status:'confirmado';
   if(k==='empresa'){d.empresa[v.campo]={valor:v.valor,status,origem:v.origem};continue;}
   if(k==='identidade'){d.identidade={...d.identidade,...v};continue;}
-  const lista=d[k]||[];const i=lista.findIndex(a=>(v.codigo&&a.codigo===v.codigo)||norm(a.nome)===norm(v.nome));
-  if(i>=0){const old=lista[i];const history=old.precoCentavos!==undefined&&v.precoCentavos!==undefined&&old.precoCentavos!==v.precoCentavos?[...(old.historicoPrecos||[]),{precoCentavos:old.precoCentavos,alteradoEm:new Date().toISOString()}]:old.historicoPrecos;lista[i]={...old,...v,id:old.id,status,...(history?{historicoPrecos:history}:{})};}
-  else lista.push({...v,id:crypto.randomUUID(),status});
+  const lista=d[k]||[];const found=registroCorrespondente(lista,k,v);const i=found?lista.indexOf(found):-1;
+  if(i>=0){const old=lista[i];const history=old.precoCentavos!==undefined&&v.precoCentavos!==undefined&&old.precoCentavos!==v.precoCentavos?[...(old.historicoPrecos||[]),{precoCentavos:old.precoCentavos,alteradoEm:new Date().toISOString()}]:old.historicoPrecos;lista[i]={...old,...v,...((!v.codigo||(k==='equipamentos'&&old.codigoTerminal&&norm(old.codigoTerminal)===norm(v.codigo)))&&old.codigo?{codigo:old.codigo}:{}),id:old.id,status,...(history?{historicoPrecos:history}:{})};}
+  else lista.push(preencherCodigo(d,k,{...v,id:crypto.randomUUID(),status}));
   d[k]=lista;
  }
- return d;
+ return integrarCadastros(d);
 }
