@@ -175,7 +175,7 @@ export function reconciliar(dados,items){
   const k=x.colecao,v=normalizarLinhaImportada(dados,k,x.dados),key=idKey(k,v);if(!key)continue;
   const old=k==='empresa'?dados.empresa[v.campo]:k==='identidade'?dados.identidade:registroCorrespondente(dados[k]||[],k,v);
   const id=k+':'+(old?.id||key);const previous=seen.get(id);
-  const base=previous?.dados||old||{};if(k==='condicoes'&&base.nome)v.nome=base.nome;if(k==='empresa'&&v.status==='nao_informado'&&base.valor)continue;const next={...base,...v,...((!v.codigo||(k==='equipamentos'&&base.codigoTerminal&&norm(base.codigoTerminal)===norm(v.codigo)))&&base.codigo?{codigo:base.codigo}:{})};
+  const base=previous?.dados||old||{};if(k==='condicoes'&&base.nome)v.nome=base.nome;if(k==='empresa'&&v.status==='nao_informado'&&base.valor)continue;const next={...base,...v,...((!v.codigo||(base.codigoProprio&&norm(base.codigoProprio)===norm(v.codigo))||(k==='equipamentos'&&base.codigoTerminal&&norm(base.codigoTerminal)===norm(v.codigo)))&&base.codigo?{codigo:base.codigo}:{})};
   const fields=Object.keys(v).filter(n=>!['origem','status','codigo','campo','nome'].includes(n));if(k==='empresa')fields.push('valor');if(k!=='empresa'&&k!=='identidade')fields.push('nome');
   const differs=fields.some(f=>v[f]!==undefined&&!same(base[f],v[f]));
   if(previous){if(k==='identidade'){previous.dados={...base,...v,...(base.paleta?.length?{paleta:base.paleta,corInstitucional:base.corInstitucional}:{})};previous.origem=x.origem;continue;}if(differs){previous.dados=next;previous.conflito=true;previous.novoConflito=!old;previous.anterior=base;previous.origem=x.origem;}continue;}
@@ -192,7 +192,7 @@ export function aplicarImportacao(original,changes){
   if(k==='empresa'){d.empresa[v.campo]={valor:v.valor,status,origem:v.origem};continue;}
   if(k==='identidade'){d.identidade={...d.identidade,...v};continue;}
   const lista=d[k]||[];const found=registroCorrespondente(lista,k,v);const i=found?lista.indexOf(found):-1;
-  if(i>=0){const old=lista[i];if(k==='condicoes'){if(old.nome)v.nome=old.nome;if(v.modalidade&&norm(v.modalidade)!==norm(old.modalidade)&&!v.beneficioId)v.beneficioId='';}const history=old.precoCentavos!==undefined&&v.precoCentavos!==undefined&&old.precoCentavos!==v.precoCentavos?[...(old.historicoPrecos||[]),{precoCentavos:old.precoCentavos,alteradoEm:new Date().toISOString()}]:old.historicoPrecos;lista[i]={...old,...v,...((!v.codigo||(k==='equipamentos'&&old.codigoTerminal&&norm(old.codigoTerminal)===norm(v.codigo)))&&old.codigo?{codigo:old.codigo}:{}),id:old.id,status,...(history?{historicoPrecos:history}:{})};}
+  if(i>=0){const old=lista[i];if(k==='condicoes'){if(old.nome)v.nome=old.nome;if(v.modalidade&&norm(v.modalidade)!==norm(old.modalidade)&&!v.beneficioId)v.beneficioId='';}const history=old.precoCentavos!==undefined&&v.precoCentavos!==undefined&&old.precoCentavos!==v.precoCentavos?[...(old.historicoPrecos||[]),{precoCentavos:old.precoCentavos,alteradoEm:new Date().toISOString()}]:old.historicoPrecos;lista[i]={...old,...v,...((!v.codigo||(old.codigoProprio&&norm(old.codigoProprio)===norm(v.codigo))||(k==='equipamentos'&&old.codigoTerminal&&norm(old.codigoTerminal)===norm(v.codigo)))&&old.codigo?{codigo:old.codigo}:{}),id:old.id,status,...(history?{historicoPrecos:history}:{})};}
   else lista.push(preencherCodigo(d,k,{...v,id:crypto.randomUUID(),status}));
   d[k]=lista;
  }
