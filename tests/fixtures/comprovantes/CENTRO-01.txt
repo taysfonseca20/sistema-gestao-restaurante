@@ -1,0 +1,9 @@
+Ponto: Centro
+Terminal: MAQ-01
+Data: 25/12/2026
+Documento: CENTRO-01
+Credito 150,00
+Debito 120,00
+Pix 140,00
+Dinheiro 80,00
+Total: 490,00

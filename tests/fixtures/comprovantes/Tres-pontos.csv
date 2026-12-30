@@ -1,0 +1,16 @@
+Ponto;Maquininha;Modalidade;Valor bruto
+Centro;MAQ-01;Credito;100,00
+Centro;MAQ-01;Debito;120,00
+Centro;MAQ-01;Pix;80,00
+Centro;MAQ-01;Dinheiro;150,00
+Centro;MAQ-01;Credito;50,00
+Norte;MAQ-02;Credito;200,00
+Norte;MAQ-02;Debito;150,00
+Norte;MAQ-02;Pix;100,00
+Norte;MAQ-02;Dinheiro;90,00
+Norte;MAQ-02;Credito;60,00
+Sul;MAQ-03;Credito;180,00
+Sul;MAQ-03;Debito;100,00
+Sul;MAQ-03;Pix;120,00
+Sul;MAQ-03;Dinheiro;140,00
+Sul;MAQ-03;Credito;140,00

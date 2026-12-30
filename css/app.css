@@ -73,3 +73,7 @@ html[data-tema="dark"] .step-check{color:#142033}
 .rotina-proof{max-height:360px;max-width:100%;object-fit:contain}.rotina-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:var(--fundo);padding:.8rem;font-size:.85rem}
 .rotina-alertas{padding-left:1.2rem;line-height:1.65}.rotina-line .field input,.rotina-line .field select{min-width:0;max-width:100%}
 @media(max-width:700px){.rotina-intro{align-items:stretch;flex-direction:column}.rotina-intro .actions{flex-wrap:wrap}.rotina-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.rotina-card{padding:.85rem;min-height:110px}.rotina-line{padding:.7rem}.rotina-nav{gap:.35rem}}
+
+/* Caixas aninhadas: um único contorno por bloco, sem caixa dentro de caixa */
+.panel .panel,.panel .rotina-line,.panel .fin-metric{border:0;box-shadow:none;background:transparent;padding:.4rem 0;border-radius:0}
+.panel .panel + .panel{border-top:1px solid var(--borda)}

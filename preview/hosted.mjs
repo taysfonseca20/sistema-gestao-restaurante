@@ -1,0 +1,21 @@
+import {criarFechamentoUI} from '../js/fechamento-ui.js';
+import {catalogo,dataDemo,mockApi} from '../tests/fixtures/fechamento-demo.mjs';
+const uiLib={criarFechamentoUI};
+
+
+const app=document.getElementById('app'), aviso=document.getElementById('aviso');
+const notify=x=>{aviso.textContent=x;aviso.hidden=false;clearTimeout(window.noticeTimer);window.noticeTimer=setTimeout(()=>aviso.hidden=true,5500)};
+const ui=uiLib.criarFechamentoUI({root:app,notify,getContext:()=>({empresa:'demo',papel:'dono',dados:catalogo,dataDemo}),api:mockApi(),preview:true});
+const menu=[['Visão geral','inicio','⌂'],['Cadastros','cadastro','▦'],['Fechamento diário','fechamento','▤'],['Histórico e relatórios','historico','▥'],['Diagnóstico','diagnostico','↗'],['Configurações','configuracoes','⚙']];
+const names={pontos:'Pontos de venda',equipamentos:'Maquininhas',produtos:'Produtos e preços',beneficios:'Benefícios e vales',condicoes:'Taxas e prazos',fornecedores:'Fornecedores',contas:'Contas financeiras',operadoras:'Operadoras',setores:'Setores internos',preparacao:'Histórico importado'};
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const br=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
+function render(){const path=location.hash.slice(2)||'inicio',view=path.split('/')[0];document.getElementById('nav').innerHTML=menu.map(([t,k,i])=>'<a class="nav-link '+(view===k?'active':'')+'" href="#/'+k+'"><span aria-hidden="true">'+i+'</span> '+t+'</a>').join('');
+document.getElementById('mobile').innerHTML=menu.filter(x=>['inicio','cadastro','fechamento','historico','configuracoes'].includes(x[1])).map(([t,k,i])=>'<a class="'+(view===k?'active':'')+'" href="#/'+k+'"><span aria-hidden="true">'+i+'</span>'+({inicio:'Início',cadastro:'Cadastro',fechamento:'Fechar',historico:'Histórico',configuracoes:'Ajustes'}[k])+'</a>').join('');
+if(view==='fechamento'||view==='historico'){ui.render(view);return;}ui.leave();
+if(view==='inicio'){app.innerHTML='<div class="pagehead"><div><h1>Visão geral</h1><p class="sub">Todos os dados do estabelecimento, em um único painel.</p></div></div>'+ui.home();return;}
+if(view==='cadastro'){let k=path.split('/')[1]||'pontos';if(!names[k])k='pontos';let rows=catalogo[k]||[];app.innerHTML='<h1>Cadastros</h1><p class="sub">Dados fictícios para homologação.</p><div class="groupnav">'+Object.entries(names).map(([key,n])=>'<a class="'+(key===k?'active':'')+'" href="#/cadastro/'+key+'">'+n+'</a>').join('')+'</div><section class="panel section"><h2>'+names[k]+'</h2>'+(!rows.length?'<p class="muted">Sem registros fictícios desta categoria.</p>':rows.map(r=>'<div class="listrow"><div><strong>'+esc(r.nome||'Registro importado')+'</strong><p class="muted">'+esc(r.codigo||r.modalidades||r.ponto||'')+'</p></div><div>'+(r.precoCentavos!=null?br(r.precoCentavos)+' · custo '+br(r.custoCentavos):r.valorCentavos!=null?br(r.valorCentavos):'')+'</div></div>').join(''))+'</section>';return;}
+if(view==='diagnostico'){app.innerHTML='<h1>Diagnóstico</h1><p class="sub">Margem antes de despesas, taxas e tributos.</p><div class="panel section"><h2>Produtos e custos</h2>'+catalogo.produtos.map(p=>'<div class="listrow"><div><strong>'+esc(p.nome)+'</strong><p>Venda '+br(p.precoCentavos)+' · custo '+br(p.custoCentavos)+'</p></div><strong>'+br(p.precoCentavos-p.custoCentavos)+'</strong></div>').join('')+'</div>';return;}
+app.innerHTML='<h1>Configurações</h1><p class="sub">Experimente os temas da interface.</p><div class="panel section"><h2>Tema</h2><div class="groupnav">'+[['acolhedor','Aconchego'],['rose','Rosé'],['botanico','Botânico'],['lavanda','Lavanda'],['minimalista','Minimalista'],['executivo','Executivo'],['dark','Dark']].map(([k,n])=>'<button class="btn secondary" data-theme="'+k+'">'+n+'</button>').join('')+'</div></div><div class="panel section"><h2>Segurança</h2><p>Prévia isolada: não solicita senha, não acessa Supabase e não grava dados reais.</p></div>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(b){document.documentElement.dataset.tema=b.dataset.theme;notify('Tema alterado na prévia.')}});window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
